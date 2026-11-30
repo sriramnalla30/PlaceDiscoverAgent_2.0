@@ -29,6 +29,7 @@ import store
 
 HERE = Path(__file__).resolve().parent
 APP_URL = os.getenv('APP_URL', 'http://127.0.0.1:8000').rstrip('/')
+APP_EMAIL, APP_PASSWORD = os.getenv('APP_EMAIL', ''), os.getenv('APP_PASSWORD', '')  # the account the simulator signs in as (start.ps1 takes the first SEED_USERS pair from the app's .env)
 ID = re.compile(r'^[A-Za-z0-9_-]{8,64}$')
 CASE_ID = re.compile(r'^[a-z]+-\d+$')
 STATIC = {'/app.js': ('ui/app.js', 'text/javascript'), '/style.css': ('ui/style.css', 'text/css'), '/sim.js': ('sim.js', 'text/javascript'),
@@ -45,6 +46,22 @@ def cases() -> list[dict]:
 
 def sse(event: dict) -> bytes:
     return f'data: {json.dumps(event)}\n\n'.encode()
+
+
+_session = {'token': ''}
+
+
+async def app_headers(extra: dict | None = None) -> dict:
+    """The app only answers signed-in accounts: sign in as APP_EMAIL once and send the session token with every call to it."""
+    if not _session['token'] and APP_EMAIL:
+        try:
+            async with httpx.AsyncClient(timeout=15) as client:
+                reply = await client.post(APP_URL + '/api/auth/login', json={'email': APP_EMAIL, 'password': APP_PASSWORD})
+            if reply.status_code == 200:
+                _session['token'] = reply.json()['token']
+        except (httpx.HTTPError, ValueError, KeyError):
+            pass
+    return {**(extra or {}), **({'Authorization': 'Bearer ' + _session['token']} if _session['token'] else {})}
 
 
 @app.middleware('http')
@@ -92,7 +109,7 @@ def api_runs():
 async def chat(request: Request):
     client = httpx.AsyncClient(timeout=None)
     try:
-        upstream = await client.send(client.build_request('POST', APP_URL + '/api/chat', content=await request.body(), headers={'Content-Type': 'application/json'}), stream=True)
+        upstream = await client.send(client.build_request('POST', APP_URL + '/api/chat', content=await request.body(), headers=await app_headers({'Content-Type': 'application/json'})), stream=True)
     except httpx.HTTPError:
         await client.aclose()
         message = f'The app under test is not reachable at {APP_URL}. Start it, then run the case again.'
@@ -114,7 +131,7 @@ async def thread(thread_id: str):
         return JSONResponse({'error': 'Bad thread id.'}, status_code=400)
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            return Response((await client.get(f'{APP_URL}/api/thread/{thread_id}')).content, media_type='application/json')
+            return Response((await client.get(f'{APP_URL}/api/thread/{thread_id}', headers=await app_headers())).content, media_type='application/json')
     except httpx.HTTPError:
         return {'exists': False, 'waiting': False}
 
@@ -127,7 +144,7 @@ async def app_chats(chat_id: str = ''):
         return JSONResponse({'error': 'Bad chat id.'}, status_code=400)
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            upstream = await client.get(f'{APP_URL}/api/chats' + (f'/{chat_id}' if chat_id else ''))
+            upstream = await client.get(f'{APP_URL}/api/chats' + (f'/{chat_id}' if chat_id else ''), headers=await app_headers())
         return Response(upstream.content, status_code=upstream.status_code, media_type='application/json')
     except httpx.HTTPError:
         return [] if not chat_id else JSONResponse({'error': 'App not reachable.'}, status_code=502)
@@ -144,15 +161,15 @@ def judge(log: list) -> list[dict]:
             last = (e.get('data') or {}).get('status')
         elif e.get('type') == 'tool_call' and e.get('name') in ('scout_agent', 'parser_agent'):
             asked += 1
-        elif e.get('type') == 'interrupt':
+        elif e.get('type') in ('interrupt', 'browser'):  # a question in words, or the request for the person's position
             heard, last = heard and last == 'needs_input', None
-    final = [e for e in evs if e.get('type') in ('message', 'interrupt')]
+    final = [e for e in evs if e.get('type') in ('message', 'interrupt', 'browser')]
     reports = [(e.get('data') or {}).get('status') for e in evs if scout(e)]
-    ended = bool(final) and (final[-1]['type'] == 'interrupt' or (bool(reports) and reports[-1] == 'ready'))
+    ended = bool(final) and (final[-1]['type'] in ('interrupt', 'browser') or (bool(reports) and reports[-1] == 'ready'))
     return [{'ok': error is None, 'label': 'The coordinator answered without an error', 'detail': error and str(error.get('message', ''))[:80]},
             {'ok': asked > 0, 'label': 'The scout agent was asked'},
-            {'ok': heard, 'label': 'Every question to the person came from the scout agent'},
-            {'ok': ended, 'label': 'The chat ended with a ready scout report or a question to the person'}]
+            {'ok': heard, 'label': 'Every question to the person, and every request for their location, came from the scout agent'},
+            {'ok': ended, 'label': 'The chat ended with a ready scout report, a question to the person, or a request for their location'}]
 
 
 @app.get('/api/app-runs')
@@ -160,14 +177,14 @@ async def app_runs():
     """The chats typed into the app, shaped like test runs so the dashboard and the replay page treat them the same."""
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            listing = (await client.get(f'{APP_URL}/api/chats')).json()
+            listing = (await client.get(f'{APP_URL}/api/chats', headers=await app_headers())).json()
     except (httpx.HTTPError, ValueError):
         return []
     out = []
     async with httpx.AsyncClient(timeout=10) as client:
         for c in listing:
             try:
-                log = (await client.get(f'{APP_URL}/api/chats/{c["id"]}')).json().get('log', [])
+                log = (await client.get(f'{APP_URL}/api/chats/{c["id"]}', headers=await app_headers())).json().get('log', [])
             except (httpx.HTTPError, ValueError):
                 log = []
             checks = judge(log)
@@ -183,7 +200,7 @@ async def chats_list():
     mine = store.list_chats()  # test chats, plus the app's own chats so the replay page can open them too
     try:
         async with httpx.AsyncClient(timeout=10) as client:
-            theirs = (await client.get(f'{APP_URL}/api/chats')).json()
+            theirs = (await client.get(f'{APP_URL}/api/chats', headers=await app_headers())).json()
     except (httpx.HTTPError, ValueError):
         theirs = []
     known = {c['id'] for c in mine}
@@ -288,6 +305,10 @@ async def eval_scout_fields_label(request: Request):
 # ---- Eval dashboard: one row per session, one column per eval. To add an eval: write its drawer-items function and runner, then add one line to EVALS. ----
 HANDOFF_DIR = HERE.parent / 'evals suit' / 'coordinator_handoff'
 ASK_DIR = HERE.parent / 'evals suit' / 'coordinator_ask'
+SCOUT_CALL_DIR = HERE.parent / 'evals suit' / 'coordinator_scout_call'
+NEAR_ME_DIR = HERE.parent / 'evals suit' / 'scout_near_me'
+BROWSER_DIR = HERE.parent / 'evals suit' / 'coordinator_browser'
+ANSWER_CALL_DIR = HERE.parent / 'evals suit' / 'coordinator_answer_call'
 EVAL_QUEUE: queue.Queue = queue.Queue()
 EVAL_STATE: dict[str, str] = {}  # 'eval id:session id' -> 'queued' | 'running' | 'error: ...'; absent when idle
 
@@ -314,10 +335,32 @@ def _run_ask(sid: str):
     ask_eval.run_session(sid)
 
 
+def _run_scout_call(sid: str):
+    import scout_call_eval
+    scout_call_eval.run_session(sid)
+
+
+def _run_near_me(sid: str):
+    import near_me_eval
+    near_me_eval.run_session(sid)
+
+
+def _run_ask_browser(sid: str):
+    import ask_browser_eval
+    ask_browser_eval.run_session(sid)
+
+
+def _run_answer_call(sid: str):
+    import answer_call_eval
+    answer_call_eval.run_session(sid)
+
+
 def _verdict(calls: list[dict]) -> str:
     verdicts = {c['verdict'] for c in calls}
     if not calls:
         return 'no_calls'
+    if verdicts == {'na'}:
+        return 'na'
     # a pass needs every call checked: one call without a result keeps the session at "unknown"
     return 'fail' if 'fail' in verdicts else 'review' if 'review' in verdicts else 'unknown' if 'unknown' in verdicts else 'pass'
 
@@ -369,8 +412,93 @@ def _items_ask(calls: list[dict]) -> list[dict]:
     return items
 
 
+def _items_scout_call(calls: list[dict]) -> list[dict]:
+    """One drawer item per coordinator model call: what it was reacting to, whether it should have called the scout agent, and what it did."""
+    reacting = {'person_message': "the person's message", 'person_answer': "the person's answer to a question or to the location request", 'scout_report': "the scout agent's report",
+                'browser_answer': "the browser's answer to the location request", 'answer_report': "the answer agent's result"}
+    names = {'not_called': 'did not call the scout agent', 'called_wrongly': 'called the scout agent when it should not'}
+    items = []
+    for i, c in enumerate(calls, 1):
+        if c['trigger'] == 'scout_report':
+            latest = f'status {c["latest"]}'
+        elif c['trigger'] == 'answer_report':
+            latest = 'an answer' if c['latest'] else 'no answer'
+        else:
+            latest = f'"{c["latest"]}"'
+        should = {'yes': 'Yes', 'no': 'No'}.get(c.get('expected'), 'Not judged' if c['verdict'] == 'na' else 'Could not be decided')
+        by = 'by rule' if c.get('source') == 'rule' else 'by the judge model'
+        fails = f' ({names.get(c["failure_type"], c["failure_type"])})' if c.get('failure_type') not in (None, 'none') else ''
+        items.append({'verdict': c['verdict'], 'heading': f'Model call {i}{fails}', 'label': 'What the coordinator did', 'text': c['did'],
+                      'lines': [f'It was reacting to {reacting.get(c["trigger"], "something else")}: {latest}',
+                                f'Should it call the scout agent here? {should} ({by})',
+                                'Did it call the scout agent? ' + ('Yes' if c['called_scout'] else 'No') + ' (read from the Langfuse trace)'],
+                      'why': [c['critique']] if c.get('critique') else [], 'memory': c.get('memory'), 'memory_label': 'The conversation the coordinator had at that moment'})
+    return items
+
+
+def _items_near_me(calls: list[dict]) -> list[dict]:
+    """One drawer item per message the person sent that reached the scout agent: what the person asked for, and which path the scout took."""
+    names = {'missed_near_me': 'did not ask for the location', 'false_near_me': 'went for the device location'}
+    items = []
+    for c in calls:
+        r, near = c.get('report'), c.get('near_me')
+        heading = f'Message {c["request_no"]}' + {'yes': ': near-me request', 'no': ': not a near-me request'}.get(near, '')
+        if c.get('failure_type') not in (None, 'none'):
+            heading += f' ({names.get(c["failure_type"], c["failure_type"])})'
+        lines = ['Did the person ask for places near them? ' + {'yes': 'Yes (judge model)', 'no': 'No (judge model)'}.get(near, 'Not checked'),
+                 f'Did the scout agent take the near-me path? {"Yes" if c.get("scout_near_me") else "No"} (read from its report)',
+                 ('Scout agent reported: %s · business_type %s · area %s · city %s · missing %s · use_device_location %s'
+                  % (r.get('status'), _val(r.get('business_type')), _val(r.get('area')), _val(r.get('city')), _val(r.get('missing')), _val(r.get('use_device_location'))))
+                 if r else 'The scout agent returned no report (it failed before answering).']
+        items.append({'verdict': c['verdict'], 'heading': heading, 'label': 'Message the coordinator sent to the scout agent', 'text': c['request'], 'lines': lines,
+                      'why': [t for t in (c.get('why'), c.get('critique')) if t], 'memory': c.get('memory'), 'memory_label': "The conversation the judge read (only the person's side)"})
+    return items
+
+
+def _items_ask_browser(calls: list[dict]) -> list[dict]:
+    """One drawer item per step where the scout agent asked for the location (and one for a second browser request in the same message)."""
+    names = {'browser_not_asked': 'did not ask the browser', 'browser_asked_twice': 'asked the browser twice'}
+    items = []
+    for c in calls:
+        r = c.get('report')
+        fails = f' ({names.get(c["failure_type"], c["failure_type"])})' if c.get('failure_type') not in (None, 'none') else ''
+        lines = [f'The scout agent had just reported: {r.get("status")} · business_type {_val(r.get("business_type"))} · missing {_val(r.get("missing"))}'] if r else []
+        lines.append(f'Did it call ask_browser? {"Yes" if c["asked_browser"] else "No"} (read from the Langfuse trace, no judge model)')
+        if c.get('tries', 1) > 1:
+            lines.append(f'The model was tried {c["tries"]} times at this step; the last answer is the one checked')
+        items.append({'verdict': c['verdict'], 'heading': f'Message {c["request_no"]}{fails}', 'label': 'What the coordinator did', 'text': c['did'], 'lines': lines,
+                      'why': [c['why']] if c.get('why') else [], 'memory': c.get('memory'), 'memory_label': 'The conversation the coordinator had at that moment'})
+    return items
+
+
+def _items_answer_call(calls: list[dict]) -> list[dict]:
+    """One drawer item per coordinator model call: what it was reacting to, whether it should have called the answer agent, and what it did."""
+    reacting = {'person_message': "the person's message", 'person_answer': "the person's answer to a question or to the location request", 'scout_report': "the scout agent's report",
+                'browser_answer': "the browser's answer to the location request", 'answer_report': "the answer agent's result"}
+    names = {'not_called': 'did not call the answer agent', 'called_wrongly': 'called the answer agent when it should not'}
+    items = []
+    for i, c in enumerate(calls, 1):
+        trigger, latest = c['trigger'], c.get('latest')
+        if trigger == 'scout_report':
+            latest = f'status {latest}'
+        elif trigger == 'answer_report':
+            latest = 'an answer' if latest else 'no answer'
+        else:
+            latest = f'"{latest}"'
+        should = {'yes': 'Yes', 'no': 'No', 'na': 'Does not apply'}.get(c.get('expected'), 'Could not be decided')
+        by = 'by rule' if c.get('source') == 'rule' else 'by the judge model'
+        fails = f' ({names.get(c["failure_type"], c["failure_type"])})' if c.get('failure_type') not in (None, 'none') else ''
+        items.append({'verdict': c['verdict'], 'heading': f'Model call {i}{fails}', 'label': 'What the coordinator did', 'text': c['did'],
+                      'lines': [f'It was reacting to {reacting[trigger]}: {latest}' if trigger in reacting else 'It was reacting to something else',
+                                f'Should it call the answer agent here? {should} ({by})',
+                                'Did it call the answer agent? ' + ('Yes' if c['called_answer'] else 'No') + ' (read from the Langfuse trace)'],
+                      'why': [c['critique']] if c.get('critique') else [], 'memory': c.get('memory'), 'memory_label': 'The conversation the coordinator had at that moment'})
+    return items
+
+
 # Each eval: id, number in evals.md, title, subtitle, its folder, how to evaluate one session, its verdict-per-session file,
-# its result-per-call file, and how results become drawer items. Optional: unit (what one result is called) and empty (the drawer text when there is nothing).
+# its result-per-call file, and how results become drawer items. Optional: unit (what one result is called), empty (the drawer text when there is nothing),
+# own_verdict (the eval saves its own verdict per session) and judge=False (a rule only: no judge model is called).
 EVALS = [
     {'id': 'scout_fields', 'num': 1, 'title': 'Stated details', 'subtitle': "Scout agent reports the business, area and city from the person's first query",
      'scope': "Checks only the scout agent's first call of the session (the one for the person's first query)",
@@ -380,8 +508,24 @@ EVALS = [
      'empty': 'The coordinator never spoke to the person, so there is nothing to check.',
      'dir': ASK_DIR, 'run': _run_ask, 'runs_file': 'ask_sessions.json', 'results_file': 'ask_results.json', 'items': _items_ask},
     {'id': 'handoff', 'num': 3, 'title': 'Hand-off arguments', 'subtitle': 'Coordinator passes everything the person said to the scout agent',
-     'scope': 'Checks every scout agent call of the session',
+     'scope': 'Checks every scout agent call of the session', 'own_verdict': True,
      'dir': HANDOFF_DIR, 'run': _run_handoff, 'runs_file': 'handoff_sessions.json', 'results_file': 'handoff_results.json', 'items': _items_handoff},
+    {'id': 'scout_call', 'num': 4, 'title': 'Scout agent called', 'subtitle': 'Coordinator calls the scout agent whenever the person is searching for a place', 'unit': 'model call',
+     'scope': 'Checks every model call of the coordinator: should it have called the scout agent at that point, and did it',
+     'empty': 'No model call of the coordinator was found in Langfuse for this session, so there is nothing to check.', 'own_verdict': True,
+     'dir': SCOUT_CALL_DIR, 'run': _run_scout_call, 'runs_file': 'scout_call_sessions.json', 'results_file': 'scout_call_results.json', 'items': _items_scout_call},
+    {'id': 'near_me', 'num': 5, 'title': 'Near me detected', 'subtitle': 'Scout agent asks for the location exactly when the person asks for places near them', 'unit': 'message',
+     'scope': "Checks the scout agent's first call for every message the person sent: did the person ask for places near them (judge model), and did the report ask for their location (code)",
+     'empty': 'The scout agent was never called in this session, so there is nothing to check.', 'own_verdict': True,
+     'dir': NEAR_ME_DIR, 'run': _run_near_me, 'runs_file': 'near_me_sessions.json', 'results_file': 'near_me_results.json', 'items': _items_near_me},
+    {'id': 'ask_browser', 'num': 6, 'title': 'Browser asked', 'subtitle': 'Coordinator asks the browser once when the scout agent needs the location', 'unit': 'step',
+     'scope': 'Checks every step where the scout agent asked for the location: did the coordinator call ask_browser, once. A rule, no judge model',
+     'empty': 'The scout agent never asked for the location in this session, so this eval does not apply.', 'own_verdict': True, 'judge': False,
+     'dir': BROWSER_DIR, 'run': _run_ask_browser, 'runs_file': 'ask_browser_sessions.json', 'results_file': 'ask_browser_results.json', 'items': _items_ask_browser},
+    {'id': 'answer_call', 'num': 7, 'title': 'Answer agent called', 'subtitle': 'Coordinator calls the answer agent for a question about places already found, and only then', 'unit': 'model call',
+     'scope': 'Checks every model call of the coordinator: should it have called the answer agent at that point, and did it. Not whether the answer is right',
+     'empty': 'No model call of the coordinator was found in Langfuse for this session, so there is nothing to check.', 'own_verdict': True,
+     'dir': ANSWER_CALL_DIR, 'run': _run_answer_call, 'runs_file': 'answer_call_sessions.json', 'results_file': 'answer_call_results.json', 'items': _items_answer_call},
 ]
 EVAL_BY_ID = {e['id']: e for e in EVALS}
 
@@ -416,24 +560,60 @@ def _cell(ev: dict, sid: str, runs: dict, by_session: dict) -> dict:
     if evaluated:
         calls = by_session.get(sid, [])
         info = runs.get(sid) or {}
-        verdict = info.get('verdict') if ev['id'] == 'handoff' else _verdict(calls)
-        cell.update(verdict={'no scout call': 'no_calls'}.get(verdict, verdict), ran_at=info.get('ran_at'), count=len(calls), items=ev['items'](calls))
+        verdict = info.get('verdict') if ev.get('own_verdict') else _verdict(calls)  # some evals save their own verdict per session
+        verdict = {'no scout call': 'no_calls', 'no coordinator call': 'unknown', 'does not apply': 'na'}.get(verdict, verdict)
+        cell.update(verdict=verdict, ran_at=info.get('ran_at'), count=len(calls), items=ev['items'](calls))
     return cell
 
 
+# ---- Production sessions: the chats of the deployed app. Its chats live on the host (and are lost when a free instance restarts), so they are read
+# from Langfuse, where the app files every trace and session under the environment "production". The evals read Langfuse too, so they run on these as they are. ----
+PROD_ENV = os.getenv('EVAL_ENVIRONMENT', 'production')
+PROD_TTL = 60  # seconds before the list is read again; the read takes several seconds, so it runs in the background
+PROD: dict = {'rows': [], 'at': 0.0, 'busy': False, 'error': None, 'host': ''}
+
+
+def _refresh_production():
+    try:
+        if str(EVAL_DIR) not in sys.path:
+            sys.path.insert(0, str(EVAL_DIR))
+        import eval_core
+        PROD['rows'], PROD['host'], PROD['error'] = eval_core.list_sessions(PROD_ENV), eval_core.LANGFUSE, None  # on a failure the last list stays
+    except Exception as error:
+        PROD['error'] = f'{type(error).__name__}: {str(error)[:140]}'
+    finally:
+        PROD['at'], PROD['busy'] = time.time(), False
+
+
+def production_state(force: bool = False) -> dict:
+    if not PROD['busy'] and (force or time.time() - PROD['at'] > PROD_TTL):
+        PROD['busy'] = True
+        threading.Thread(target=_refresh_production, daemon=True).start()
+    return PROD
+
+
 @app.get('/api/eval/sessions')
-async def eval_sessions():
+async def eval_sessions(refresh: int = 0):
     chats = await chats_list()
     mine = {c['id'] for c in store.list_chats()}
+    prod = production_state(bool(refresh))
+    known = {c['id'] for c in chats}
+    # a chat's "updated" is in milliseconds (the page writes Date.now())
+    chats = chats + [{'id': s['id'], 'title': s['title'], 'updated': s['updated'] * 1000} for s in prod['rows'] if s['id'] not in known]
+    on_prod = {s['id']: s for s in prod['rows']}
     per_eval = {}
     for ev in EVALS:
         by_session: dict[str, list] = {}
         for r in _read_in(ev['dir'], ev['results_file'], []):
             by_session.setdefault(r['session_id'], []).append(r)
         per_eval[ev['id']] = (_read_in(ev['dir'], ev['runs_file'], {}), by_session)
-    rows = [{'id': c['id'], 'title': c['title'], 'updated': c['updated'], 'source': 'test' if c['id'] in mine else 'app',
-             'cells': {ev['id']: _cell(ev, c['id'], *per_eval[ev['id']]) for ev in EVALS}} for c in chats]
-    return {'evals': [{k: e.get(k) for k in ('id', 'num', 'title', 'subtitle', 'scope', 'unit', 'empty')} for e in EVALS], 'rows': rows, 'queue': EVAL_QUEUE.qsize()}
+    def row(c):
+        s = on_prod.get(c['id'])
+        extra = {'source': 'production', 'turns': s['turns'], 'url': f"{prod['host']}/project/{s['project_id']}/sessions/{s['id']}"} if s else {'source': 'test' if c['id'] in mine else 'app'}
+        return {'id': c['id'], 'title': c['title'], 'updated': c['updated'], **extra, 'cells': {ev['id']: _cell(ev, c['id'], *per_eval[ev['id']]) for ev in EVALS}}
+    rows = sorted((row(c) for c in chats), key=lambda r: r['updated'], reverse=True)
+    return {'evals': [{k: e.get(k) for k in ('id', 'num', 'title', 'subtitle', 'scope', 'unit', 'empty', 'judge')} for e in EVALS], 'rows': rows, 'queue': EVAL_QUEUE.qsize(),
+            'production': {'environment': PROD_ENV, 'count': len(prod['rows']), 'loading': prod['at'] == 0 and prod['busy'], 'error': prod['error'], 'at': prod['at']}}
 
 
 @app.post('/api/eval/{eval_id}/run')

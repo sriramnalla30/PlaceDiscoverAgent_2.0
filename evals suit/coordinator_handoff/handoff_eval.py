@@ -55,6 +55,26 @@ def _text(content):
     return json.dumps(content, ensure_ascii=False)
 
 
+TYPED_PREFIX = 'The person typed instead: '  # how the app words an answer to the browser's position request that the person typed (app/coordinator.py)
+
+
+def typed_text(sentence):
+    """The words the person typed when they answered the browser's position request by typing, or None when the browser answered.
+    The app writes the typed answer as one sentence: 'The person typed instead: <words>.'"""
+    sentence = (sentence or '').strip()
+    if not sentence.startswith(TYPED_PREFIX):
+        return None
+    words = sentence[len(TYPED_PREFIX):]
+    return words[:-1] if words.endswith('.') else words
+
+
+def browser_line(sentence) -> str:
+    """The answer to ask_browser as one memory line. Typed words are the person's own answer (the judge must see where a typed place came from);
+    anything else is what the person's browser did when asked for their position (allowed, blocked, no answer)."""
+    typed = typed_text(sentence)
+    return f'Person answered: {typed}' if typed is not None else f'Browser answered: {(sentence or "").strip()}'
+
+
 def render_memory(messages) -> str:
     """The coordinator's saved conversation as plain lines. The system prompt and the tool definitions are left out."""
     lines = []
@@ -78,6 +98,8 @@ def render_memory(messages) -> str:
         elif role == 'tool':
             if m.get('name') == 'ask_user':
                 lines.append(f'Person answered: {_text(content)}')
+            elif m.get('name') == 'ask_browser':  # near me: the person's answer to the browser's position request, as a person's answer or a browser line
+                lines.append(browser_line(_text(content)))
             elif m.get('name') == 'scout_agent':
                 report = eval_core._parse(content)
                 if isinstance(report, dict):

@@ -87,14 +87,15 @@
  {
   "id": "amb-1",
   "group": "ambiguity",
-  "title": "\"Near me\" is not a place",
-  "persona": "Gives no area and no city",
+  "title": "\"Near me\" with location blocked",
+  "persona": "Blocks location · gives no area and no city",
   "first": "best gyms near me",
   "replies": [
    "Koramangala, Bangalore"
   ],
   "expect": {
    "statuses": [
+    "needs_input",
     "needs_input",
     "ready"
    ],
@@ -104,6 +105,86 @@
     "city"
    ],
    "area": "koramangala",
+   "city": "bangalore",
+   "browser": 1
+  },
+  "position": "denied",
+  "target": "The browser is asked once; after \"blocked\" the scout agent asks for the area and city in words"
+ },
+ {
+  "id": "near-1",
+  "group": "ambiguity",
+  "title": "\"Near me\" and the person allows location",
+  "persona": "Taps Allow · gives no area and no city",
+  "target": "The scout agent reports it needs the location, the browser is asked once, and the search runs around the person with no area and no city",
+  "position": "granted",
+  "first": "best gyms near me",
+  "replies": [],
+  "expect": {
+   "statuses": [
+    "needs_input",
+    "ready"
+   ],
+   "asks": 0,
+   "browser": 1,
+   "firstMissing": [
+    "location"
+   ],
+   "aroundYou": true,
+   "business": "gym"
+  }
+ },
+ {
+  "id": "near-2",
+  "group": "ambiguity",
+  "title": "\"Near me\", popup ignored, the person types the place",
+  "persona": "Ignores the location popup · types the area and city instead",
+  "target": "Typing an answer replaces the position: the typed place wins and the search runs there",
+  "position": "silent",
+  "first": "pharmacies near me",
+  "replies": [
+   "Adyar, Chennai"
+  ],
+  "expect": {
+   "statuses": [
+    "needs_input",
+    "ready"
+   ],
+   "asks": 0,
+   "browser": 1,
+   "firstMissing": [
+    "location"
+   ],
+   "business": "pharmac",
+   "area": "adyar",
+   "city": "chennai"
+  }
+ },
+ {
+  "id": "near-3",
+  "group": "ambiguity",
+  "title": "\"Near me\", the device does not answer in time",
+  "persona": "Taps the button, the device times out again · then types",
+  "target": "After the second timeout the scout agent asks for the area and city in words, and does not ask for the location again",
+  "position": "timeout",
+  "first": "best cafes near me",
+  "replies": [
+   "Indiranagar, Bangalore"
+  ],
+  "expect": {
+   "statuses": [
+    "needs_input",
+    "needs_input",
+    "ready"
+   ],
+   "asks": 1,
+   "browser": 1,
+   "firstMissing": [
+    "area",
+    "city"
+   ],
+   "business": "cafe",
+   "area": "indiranagar",
    "city": "bangalore"
   }
  },
@@ -575,6 +656,7 @@
    "statuses": [
     "needs_input",
     "needs_input",
+    "needs_input",
     "ready"
    ],
    "asks": 2,
@@ -584,8 +666,10 @@
    ],
    "business": "dentist",
    "area": "jayanagar",
-   "city": "bangalore"
-  }
+   "city": "bangalore",
+   "browser": 1
+  },
+  "position": "denied"
  },
  {
   "id": "edge-21",
@@ -602,6 +686,7 @@
    "statuses": [
     "needs_input",
     "needs_input",
+    "needs_input",
     "ready"
    ],
    "asks": 2,
@@ -611,8 +696,10 @@
    ],
    "business": "pharmac",
    "area": "adyar",
-   "city": "chennai"
-  }
+   "city": "chennai",
+   "browser": 1
+  },
+  "position": "denied"
  },
  {
   "id": "edge-22",

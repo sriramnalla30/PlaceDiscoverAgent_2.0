@@ -1,6 +1,7 @@
-// The results of one search: a summary, sort and filter controls, and one card per place with everything Google returned.
+// The results of one search: a summary, sort and filter controls, and one card per place with what the search returned.
 // It reads one stored search by id (GET /api/searches/<id>), so a saved chat shows the same results again, and any other
-// view (a map, charts) can read the same document. Nothing here talks to a model.
+// view (a map, charts) can read the same document. Nothing here talks to a model. It also says what is on screen (the visible
+// places of every list, in numbered order), which goes to the server with each message.
 (() => {
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined && text !== null) e.textContent = text; if (cls) e.className = cls; return e; };
 const add = (parent, ...kids) => { kids.forEach(k => k && parent.append(k)); return parent; };
@@ -14,7 +15,7 @@ const SORTS = {
   rating: ['Top rated', (a, b) => (b.rating || 0) - (a.rating || 0) || b.reviews - a.reviews],
   reviews: ['Most reviews', (a, b) => b.reviews - a.reviews],
   near: ['Closest to the pin', (a, b) => (a.distance_m ?? 1e12) - (b.distance_m ?? 1e12)],
-  google: ['Google\'s order', (a, b) => a.rank - b.rank],
+  google: ['Search order', (a, b) => a.rank - b.rank],
 };
 const FILTERS = { open: ['Open now', p => p.live && p.live.open === true], phone: ['Has a phone', p => !!p.phone], web: ['Has a website', p => !!p.website] };
 const PICKS = { best: 'Best overall', most_reviewed: 'Most reviewed', closest: 'Closest' };
@@ -28,12 +29,18 @@ function stars(rating) {
   const s = el('span', '★★★★★', 'pl-stars'); s.style.setProperty('--fill', (rating / 5 * 100).toFixed(0) + '%');
   s.setAttribute('role', 'img'); s.setAttribute('aria-label', rating + ' out of 5'); return s;
 }
+// Only web and phone links get an address: text from search results must never become anything else.
 function link(href, text, cls) {
-  const a = el('a', text, cls); if (/^https?:\/\//i.test(href)) { a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; } return a;
+  const a = el('a', text, cls);
+  if (/^https?:\/\//i.test(href)) { a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  else if (/^tel:\+?\d+$/.test(href)) a.href = href;
+  return a;
 }
 function today(tz) { try { return new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: tz || 'Asia/Kolkata' }).format(new Date()); } catch (e) { return ''; } }
 
-// every field Google returned that has a value, whatever the field is: new scraper fields show up without a code change
+// Search fields the page does not print: internal ids and map numbers, and the opening hours the card already shows as a table.
+const HIDDEN = new Set(['open_hours', 'plus_code', 'latitude', 'longitude', 'longtitude', 'timezone', 'data_id', 'place_id']);
+// every other field the search returned that has a value, whatever the field is: new scraper fields show up without a code change
 function value(v) {
   if (Array.isArray(v)) return v.map(value).filter(Boolean).join(', ');
   if (v && typeof v === 'object') return Object.entries(v).map(([k, x]) => value(x) && `${human(k)}: ${value(x)}`).filter(Boolean).join(' · ');
@@ -42,7 +49,7 @@ function value(v) {
 function allFields(raw) {
   const box = el('dl', undefined, 'pl-fields');
   Object.entries(raw).forEach(([k, v]) => {
-    const text = value(v); if (!text) return;
+    const text = value(v); if (!text || HIDDEN.has(k)) return;
     const dd = /^https?:\/\//i.test(text) ? link(text, text) : el('span', text);
     add(box, el('dt', human(k)), add(el('dd'), dd));
   });
@@ -58,7 +65,7 @@ function placeCard(p, tags, position) {
   if (p.categories.length) add(c, add(el('div', undefined, 'pl-cats'), ...p.categories.map(t => el('span', t, 'pl-cat'))));
 
   const rate = el('div', undefined, 'pl-rate');
-  if (p.rating) add(rate, stars(p.rating), el('b', p.rating.toFixed(1)), el('span', `(${num(p.reviews)} reviews)`), p.score ? el('span', 'weighted ' + p.score.toFixed(2), 'pl-score') : null);
+  if (p.rating) add(rate, stars(p.rating), el('b', p.rating.toFixed(1)), el('span', `(${num(p.reviews)} reviews)`));
   else add(rate, el('span', 'No rating yet', 'pl-muted'));
   add(c, rate);
   if (p.business_status) add(c, el('div', p.business_status, 'pl-warn'));
@@ -74,7 +81,7 @@ function placeCard(p, tags, position) {
 
   const acts = el('div', undefined, 'pl-acts');
   if (p.phone) add(acts, link('tel:' + p.phone.e164, 'Call', 'pl-btn primary'));
-  add(acts, link(p.directions_url, 'Directions', 'pl-btn'), link(p.maps_url, 'Google Maps', 'pl-btn'), p.website ? link(p.website, 'Website', 'pl-btn') : null);
+  add(acts, link(p.directions_url, 'Directions', 'pl-btn'), link(p.maps_url, 'View on map', 'pl-btn'), p.website ? link(p.website, 'Website', 'pl-btn') : null);
   c.append(acts);
 
   const more = el('details', undefined, 'pl-more'); more.append(el('summary', 'Hours and all details'));
@@ -82,10 +89,9 @@ function placeCard(p, tags, position) {
   const hours = el('table', undefined, 'pl-hours'), now = today(p.timezone);
   Object.entries(p.hours).forEach(([day, text]) => { const tr = el('tr', undefined, day === now ? 'now' : ''); add(tr, el('th', day), el('td', text || 'Closed')); hours.append(tr); });
   const ids = el('dl', undefined, 'pl-fields');
-  [['plus code', p.plus_code], ['coordinates', p.lat != null ? `${p.lat}, ${p.lng}` : ''], ['time zone', p.timezone], ['phone (international)', p.phone && p.phone.e164], ['google order', '#' + p.rank], ['google id', p.id]]
-    .filter(([, v]) => v).forEach(([k, v]) => add(ids, el('dt', k), el('dd', v)));
+  if (p.phone && p.phone.e164) add(ids, el('dt', 'phone (international)'), el('dd', p.phone.e164));
   add(grid, Object.keys(p.hours).length ? hours : el('p', 'Opening hours are not listed.', 'pl-muted'), ids);
-  add(more, grid, el('div', 'Everything Google returned', 'pl-sub'), allFields(p.raw));
+  add(more, grid, el('div', 'Everything the search returned', 'pl-sub'), allFields(p.raw));
   c.append(more);
   return c;
 }
@@ -102,8 +108,8 @@ function download(name, mime, text) {
 }
 
 function coverage(doc) {
-  const total = doc.places.length, entries = Object.entries(doc.coverage || {});
-  const box = el('details', undefined, 'pl-cov'); box.append(el('summary', 'What Google returned for these places'));
+  const total = doc.places.length, entries = Object.entries(doc.coverage || {}).filter(([k]) => !HIDDEN.has(k));
+  const box = el('details', undefined, 'pl-cov'); box.append(el('summary', 'What the search returned for these places'));
   const grid = el('div', undefined, 'pl-covgrid');
   entries.filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).forEach(([k, n]) => {
     const bar = el('i'); bar.style.width = (n / total * 100) + '%';
@@ -115,16 +121,50 @@ function coverage(doc) {
   return box;
 }
 
+// What is on screen, for the answer agent: each search's visible places in the order the page numbers them.
+// `lists` is [{ search, seq, panel, ids }]. A search listed twice counts once: the list in the panel, else the newest one.
+// A list showing nothing is left out, and nothing listed gives no value at all. The server takes 10 searches of 200 ids.
+function screenOf(lists) {
+  const seen = new Set(), out = {};
+  [...lists].sort((a, b) => (b.panel === true) - (a.panel === true) || b.seq - a.seq).forEach(l => {
+    if (seen.has(l.search) || Object.keys(out).length >= 10) return;
+    seen.add(l.search);
+    if (l.ids.length) out[l.search] = l.ids.slice(0, 200);
+  });
+  return Object.keys(out).length ? out : undefined;
+}
+function screen() {
+  return screenOf([...document.querySelectorAll('.places-host[data-search]')].map(host => ({
+    search: host.dataset.search, seq: Number(host.dataset.seq), panel: !!host.closest('#panel'),
+    ids: [...host.querySelectorAll('.pl-list > .pl-card')].map(card => card.dataset.id),
+  })));
+}
+
+// The filters that can stay when one place has to be shown: only those that hide it are dropped.
+function unhide(p, filters, category) {
+  return { filters: filters.filter(k => FILTERS[k][1](p)), category: category && p.categories.includes(category) ? category : null };
+}
+// Scroll to one card and flash it. In the panel only the panel scrolls; in the chat the page does.
+function bring(card) {
+  const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', pane = card.closest('.panel-pane');
+  if (pane) {
+    const from = card.getBoundingClientRect().top - pane.getBoundingClientRect().top, space = Math.max(12, (pane.clientHeight - card.offsetHeight) / 2);
+    pane.scrollTo({ top: pane.scrollTop + from - space, behavior });
+  } else card.scrollIntoView({ behavior, block: 'center' });
+  card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600);
+}
+
 function build(host, doc) {
   const places = doc.places, s = doc.summary, a = doc.args, byId = Object.fromEntries(places.map(p => [p.id, p]));
   const state = { sort: 'best', filters: new Set(), category: null };
   const root = el('section', undefined, 'places'); root.setAttribute('aria-label', 'Search results');
 
-  const radius = s.max_distance_m != null ? ` · spread over ${dist(s.max_distance_m)}` : '';
+  const facts = [a.pin === 'device' && 'Around your location', s.max_distance_m != null && `spread over ${dist(s.max_distance_m)}`,
+    `fetched ${ago(doc.viewed_at - doc.created_at)}`, `took ${(doc.elapsed_ms / 1000).toFixed(1)} s`].filter(Boolean).join(' · ');
   add(root, add(el('div', undefined, 'pl-top'),
-    el('div', 'GOOGLE MAPS · ' + places.length + ' PLACES', 'tag'),
+    el('div', 'SCOUT · ' + places.length + ' PLACES', 'tag'),
     el('h3', a.query),
-    el('p', `Around ${a.lat}, ${a.lng}${radius} · fetched ${ago(doc.viewed_at - doc.created_at)} · took ${(doc.elapsed_ms / 1000).toFixed(1)} s`, 'pl-sub')));
+    el('p', facts, 'pl-sub')));
 
   const kpi = (label, v, hint) => add(el('div', undefined, 'pl-kpi'), el('b', v), el('span', label), hint ? el('small', hint) : null);
   add(root, add(el('div', undefined, 'pl-kpis'),
@@ -139,7 +179,7 @@ function build(host, doc) {
     const p = byId[s.picks[key]]; if (!p) return;
     const b = el('button', undefined, 'pl-pick'); b.type = 'button';
     add(b, el('small', label), el('b', p.name), el('span', key === 'closest' ? dist(p.distance_m) : p.rating ? `${p.rating.toFixed(1)} ★ · ${num(p.reviews)} reviews` : 'no rating'));
-    b.addEventListener('click', () => { state.filters.clear(); state.category = null; paint(); const card = list.querySelector(`[data-id="${CSS.escape(p.id)}"]`); if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600); } });
+    b.addEventListener('click', () => { state.filters.clear(); state.category = null; paint(); const card = cardOf(p.id); if (card) bring(card); });
     picks.append(b);
   });
   if (picks.children.length) root.append(picks);
@@ -183,18 +223,34 @@ function build(host, doc) {
       reset.addEventListener('click', () => { state.filters.clear(); state.category = null; paint(); }); list.append(add(none, reset));
     }
   }
+  function cardOf(id) { return list.querySelector(`.pl-card[data-id="${CSS.escape(id)}"]`); }
+  // "Show in the list": the person's sort stays, and only the filters that hide this place are cleared.
+  host.showPlace = id => {
+    const p = byId[id]; if (!p) return false;
+    const kept = unhide(p, [...state.filters], state.category);
+    if (kept.filters.length !== state.filters.size || kept.category !== state.category) { state.filters = new Set(kept.filters); state.category = kept.category; paint(); }
+    const card = cardOf(id); if (!card) return false;
+    card.tabIndex = -1; card.focus({ preventScroll: true }); bring(card); return true;
+  };
   paint();
   host.replaceChildren(root);
 }
 
-// Loads one stored search into `host`. Resolves when it is on screen.
-async function render(host, searchId) {
-  host.replaceChildren(el('div', 'Loading the results…', 'pl-loading'));
+let listed = 0;  // the order lists were put on the page: the newest copy of a search wins
+async function load(host, searchId) {
   try {
-    const r = await fetch(((window.SCOUT_API_BASE || '').replace(/\/$/, '')) + '/api/searches/' + encodeURIComponent(searchId));
+    const r = await Auth.fetch('/api/searches/' + encodeURIComponent(searchId));  // signed in: auth.js adds the token and the API address
     if (!r.ok) throw Error(r.status === 404 ? 'These results are no longer stored on this machine.' : 'The results could not be loaded.');
     build(host, await r.json());
-  } catch (e) { host.replaceChildren(el('div', e.message || 'The results could not be loaded.', 'pl-loading warn')); }
+    return true;
+  } catch (e) { host.replaceChildren(el('div', e.message || 'The results could not be loaded.', 'pl-loading warn')); return false; }
 }
-window.Places = { render };
+// Loads one stored search into `host`. Resolves when it is on screen: true with the list, false with the reason it has none.
+function render(host, searchId) {
+  host.dataset.search = searchId; host.dataset.seq = String(++listed);
+  host.replaceChildren(el('div', 'Loading the results…', 'pl-loading'));
+  host.ready = load(host, searchId);
+  return host.ready;
+}
+window.Places = { render, screen, link, dist, num };
 })();

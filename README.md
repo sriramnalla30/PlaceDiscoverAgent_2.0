@@ -22,9 +22,8 @@ The earlier versions of this project (SerpStack search, review analysis and SMS 
 |---|---|
 | `Place_Discover_Negotiating-AGENT/` | The app: coordinator and scout agents (LangGraph, Groq), the Google Maps search, the chat page, deployment files. Its own `README.md` explains it. |
 | `simulator/` | A fake user that drives the app, a dashboard of test cases, run pages and the Evals page. |
-| `evals suit/` | The three evals: stated details (scout agent), helpful replies (coordinator), hand-off arguments. `evals.md` describes each. |
-| `SAMPLE_TEST_DASHBOARDS/` | The Maps Scraper Lab, a small dashboard for trying the Google Maps scraper by hand. |
-| `documentary/` | Notes on the problems met while building it. |
+| `evals suit/` | Evals for the coordinator and scout agents, one folder each. `evals.md` describes them. |
+| `documentary/` | Notes on the problems met while building it, and ideas. |
 
 The folders sit side by side on purpose: the simulator and the evals find the app's `.env` and virtual environment in `../Place_Discover_Negotiating-AGENT`.
 
@@ -39,7 +38,7 @@ copy .env.example .env        # then add GROQ_API_KEY
 .\.venv\Scripts\python.exe -m app.server      # http://127.0.0.1:8000
 ```
 
-The Google Maps scraper binary (`gmaps`, gosom google-maps-scraper v1.18.1) goes in `Place_Discover_Negotiating-AGENT/bin/`, or set `GMAPS_BIN`. `Place_Discover_Negotiating-AGENT/run.txt` lists every server (app, simulator, scraper lab) and how to start each.
+The Google Maps scraper binary (`gmaps`, gosom google-maps-scraper v1.18.1) goes in `Place_Discover_Negotiating-AGENT/bin/`, or set `GMAPS_BIN`. `Place_Discover_Negotiating-AGENT/run.txt` lists the servers and how to start each.
 
 ## Deployment
 

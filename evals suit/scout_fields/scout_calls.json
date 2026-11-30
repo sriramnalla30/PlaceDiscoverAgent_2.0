@@ -392,7 +392,7 @@
   "level": "DEFAULT",
   "status_message": "",
   "request": "restaurants in Bangalore",
-  "memory": null,
+  "memory": "Person: restaurants in Bangalore",
   "report": {
    "status": "needs_input",
    "business_type": null,
@@ -1743,32 +1743,6 @@
   "raw_output": null
  },
  {
-  "observation_id": "3dff7760867074fa",
-  "session_id": "4b6c62d047294726ab1c9ad28b106fae",
-  "time": "2026-11-03T05:06:17.554Z",
-  "level": "DEFAULT",
-  "status_message": "",
-  "request": "pharmacies in Whitefield, Bangalore",
-  "memory": "Person: pharmacies in Whitefield\nCoordinator asked the person: \"Which city is Whitefield in? For example, Bangalore.\"\nPerson answered: Bangalore",
-  "report": {
-   "status": "ready",
-   "business_type": "pharmacies",
-   "area": "Whitefield",
-   "city": "Bangalore",
-   "missing": [],
-   "question": null,
-   "args": {
-    "query": "pharmacies in Whitefield Bangalore",
-    "lat": 12.96982,
-    "lng": 77.74997,
-    "radius_m": null,
-    "lang": "en"
-   },
-   "problem": null
-  },
-  "raw_output": null
- },
- {
   "observation_id": "f97d96fea531eeb8",
   "session_id": "457ca12557c64935bb3846f40a602c80",
   "time": "2026-11-03T05:06:58.613Z",
@@ -1791,17 +1765,6 @@
   "raw_output": null
  },
  {
-  "observation_id": "ff075f8c758325e4",
-  "session_id": "457ca12557c64935bb3846f40a602c80",
-  "time": "2026-11-03T05:07:25.754Z",
-  "level": "ERROR",
-  "status_message": "Error code: 400 - {'error': {'message': 'Tool call validation failed: tool call validation failed: parameters for tool Report did not match schema: errors: [`/missing`: expected array, but got null]', 'type': 'invalid_request_error', 'code': 'tool_use_failed', 'failed_generation': '{\"name\": \"Report\", \"arguments\": {\\n  \"business_type\": \"cafes\",\\n  \"city\": \"Bangalore\",\\n  \"area\": \"Indiranagar\",\\n  \"status\": \"ready\",\\n  \"args\": {\\n    \"query\": \"cafes in Indiranagar Bangalore\",\\n    \"lat\": 12.97837,\\n    \"lng\": 77.64084,\\n    \"radius_m\": null,\\n    \"lang\": \"en\"\\n  },\\n  \"missing\": null,\\n  \"question\": null,\\n  \"problem\": null\\n}}'}}",
-  "request": "something to eat in Indiranagar Bangalore. Cafes",
-  "memory": "Person: something to eat in Indiranagar Bangalore\nCoordinator asked the person: \"What type of food place are you looking for (e.g., restaurants, cafes, street food)?\"\nPerson answered: cafes",
-  "report": null,
-  "raw_output": null
- },
- {
   "observation_id": "102ce959de18a1c2",
   "session_id": "813d83cf324e4eee8808462b65925900",
   "time": "2026-11-03T05:08:15.396Z",
@@ -1819,28 +1782,6 @@
     "city"
    ],
    "question": "Please tell me the area (neighbourhood) and city you are looking for, e.g., Koramangala Bangalore.",
-   "args": null,
-   "problem": null
-  },
-  "raw_output": null
- },
- {
-  "observation_id": "aef0c83d8bb7ba40",
-  "session_id": "813d83cf324e4eee8808462b65925900",
-  "time": "2026-11-03T05:08:27.906Z",
-  "level": "DEFAULT",
-  "status_message": "",
-  "request": "best dentists near me Bangalore",
-  "memory": "Person: best dentists near me\nCoordinator asked the person: \"Please tell me the area (neighbourhood) and city you are looking for, e.g., Koramangala Bangalore.\"\nPerson answered: Bangalore",
-  "report": {
-   "status": "needs_input",
-   "business_type": "dentists",
-   "area": null,
-   "city": "Bangalore",
-   "missing": [
-    "area"
-   ],
-   "question": "Please tell me the specific neighbourhood or locality in Bangalore where you want the dentists.",
    "args": null,
    "problem": null
   },
@@ -1892,32 +1833,6 @@
   "raw_output": null
  },
  {
-  "observation_id": "b76fbc43d52b3320",
-  "session_id": "3468e947c93749f4bdd6e67a9480ab59",
-  "time": "2026-11-03T05:11:40.216Z",
-  "level": "DEFAULT",
-  "status_message": "",
-  "request": "restaurants in Bangalore. Indiranagar, no sorry, Koramangala",
-  "memory": "Person: restaurants in Bangalore\nCoordinator asked the person: \"Please specify the neighbourhood or locality in Bangalore you are interested in, e.g., Koramangala.\"\nPerson answered: Indiranagar, no sorry, Koramangala",
-  "report": {
-   "status": "ready",
-   "business_type": "restaurants",
-   "area": "Koramangala",
-   "city": "Bangalore",
-   "missing": [],
-   "question": null,
-   "args": {
-    "query": "restaurants in Koramangala Bangalore",
-    "lat": 12.93524,
-    "lng": 77.62453,
-    "radius_m": null,
-    "lang": "en"
-   },
-   "problem": null
-  },
-  "raw_output": null
- },
- {
   "observation_id": "f92bff1f26d29dd2",
   "session_id": "44056209bffb435b909bdc7dfa363e3c",
   "time": "2026-11-03T05:12:10.981Z",
@@ -1935,32 +1850,6 @@
    ],
    "question": "Please specify the neighbourhood or locality in Bangalore, e.g., Koramangala.",
    "args": null,
-   "problem": null
-  },
-  "raw_output": null
- },
- {
-  "observation_id": "2d2de7ff21e96964",
-  "session_id": "44056209bffb435b909bdc7dfa363e3c",
-  "time": "2026-11-03T05:12:26.296Z",
-  "level": "DEFAULT",
-  "status_message": "",
-  "request": "gyms in Bangalore, area Koramangala",
-  "memory": "Person: gyms in Bangalore\nCoordinator asked the person: \"Please specify the neighbourhood or locality in Bangalore, e.g., Koramangala.\"\nPerson answered: hmm the area? I would say Koramangala I guess",
-  "report": {
-   "status": "ready",
-   "business_type": "gyms",
-   "area": "Koramangala",
-   "city": "Bangalore",
-   "missing": [],
-   "question": null,
-   "args": {
-    "query": "gyms in Koramangala Bangalore",
-    "lat": 12.93524,
-    "lng": 77.62453,
-    "radius_m": null,
-    "lang": "en"
-   },
    "problem": null
   },
   "raw_output": null
@@ -2263,6 +2152,224 @@
   "request": "Best pharmacies near me",
   "memory": "Person: Best pharmacies near me\nCoordinator asked the person: \"Please tell me the area (neighbourhood) and city you are looking for, e.g., 'Koramangala Bangalore'.\"\nPerson answered: vijayawada\nCoordinator asked the person: \"Please also provide the specific area or neighbourhood within Vijayawada you are interested in.\"\nPerson answered: AYODHYANAGAR",
   "report": null,
+  "raw_output": null
+ },
+ {
+  "observation_id": "6b096b92c8711a95",
+  "session_id": "427742b37e884a4e980855e971ce2f74",
+  "time": "2026-11-18T08:38:31.996Z",
+  "level": "DEFAULT",
+  "status_message": "",
+  "request": "dentist near me",
+  "memory": "Person: dentist near me",
+  "report": {
+   "status": "needs_input",
+   "business_type": "dentists",
+   "area": null,
+   "city": null,
+   "missing": [
+    "area",
+    "city"
+   ],
+   "question": "Please tell me the area (neighbourhood) and city where you need a dentist.",
+   "args": null,
+   "problem": null
+  },
+  "raw_output": null
+ },
+ {
+  "observation_id": "38cce17d8a5382dc",
+  "session_id": "3079c532ba8149b184da025b4f60af19",
+  "time": "2026-11-18T09:42:52.564Z",
+  "level": "DEFAULT",
+  "status_message": "",
+  "request": "find physiotherapist near me",
+  "memory": "Person: find physiotherapist near me",
+  "report": {
+   "status": "needs_input",
+   "business_type": "physiotherapists",
+   "area": null,
+   "city": null,
+   "missing": [
+    "area",
+    "city"
+   ],
+   "question": "Please tell me the area (neighbourhood) and city you are looking for, e.g., \"physiotherapists in Indiranagar Bangalore\".",
+   "args": null,
+   "problem": null
+  },
+  "raw_output": null
+ },
+ {
+  "observation_id": "d17258626571971f",
+  "session_id": "9db34b5189a44de3acf9d5cf0d473768",
+  "time": "2026-11-18T16:58:06.095Z",
+  "level": "DEFAULT",
+  "status_message": "",
+  "request": "I want gyms in Koramangala Bangalore",
+  "memory": "Person: I want gyms in Koramangala Bangalore",
+  "report": {
+   "status": "ready",
+   "business_type": "gyms",
+   "area": "Koramangala",
+   "city": "Bangalore",
+   "missing": [],
+   "question": null,
+   "args": {
+    "query": "gyms in Koramangala Bangalore",
+    "lat": 12.93524,
+    "lng": 77.62453,
+    "radius_m": null,
+    "lang": "en"
+   },
+   "problem": null,
+   "search": {
+    "id": "s4bf57e8ea8e1",
+    "count": 20,
+    "cached": false,
+    "elapsed_ms": 2279,
+    "highlights": {
+     "avg_rating": 4.63,
+     "best": {
+      "name": "Live Fitness Gym",
+      "rating": 4.9,
+      "reviews": 1059
+     }
+    },
+    "top": [
+     {
+      "name": "Live Fitness Gym",
+      "rating": 4.9,
+      "reviews": 1059
+     },
+     {
+      "name": "Health & Fitness GYM",
+      "rating": 4.9,
+      "reviews": 535
+     },
+     {
+      "name": "MUSCLE FITNESS CENTER KORAMANGALA",
+      "rating": 5.0,
+      "reviews": 66
+     }
+    ]
+   }
+  },
+  "raw_output": null
+ },
+ {
+  "observation_id": "b483e2095b9ea09a",
+  "session_id": "0fed776a1e784549993617a371112a1c",
+  "time": "2026-11-20T10:05:48.875Z",
+  "level": "DEFAULT",
+  "status_message": "",
+  "request": "Nearest function hall near me, for marriage",
+  "memory": "Person: Nearest function hall near me, for marriage",
+  "report": {
+   "status": "needs_input",
+   "business_type": "function halls",
+   "area": null,
+   "city": null,
+   "missing": [
+    "area",
+    "city"
+   ],
+   "question": "Please tell me the area and city where you want to find function halls.",
+   "args": null,
+   "problem": null
+  },
+  "raw_output": null
+ },
+ {
+  "observation_id": "1fd62ed6d2ae2be1",
+  "session_id": "04526816877b4d7a99ff4354e7af7710",
+  "time": "2026-11-24T14:37:34.881Z",
+  "level": "DEFAULT",
+  "status_message": "",
+  "request": "Find cafes in Indiranagar",
+  "memory": "Person: Find cafes in Indiranagar",
+  "report": {
+   "status": "needs_input",
+   "business_type": "cafes",
+   "area": "Indiranagar",
+   "city": null,
+   "missing": [
+    "city"
+   ],
+   "question": "Which city is Indiranagar in?",
+   "args": null,
+   "problem": null,
+   "use_device_location": false
+  },
+  "raw_output": null
+ },
+ {
+  "observation_id": "c775da41a93b1271",
+  "session_id": "191ddb8a49a14462bdd806ad12c9c340",
+  "time": "2026-11-27T04:51:25.617Z",
+  "level": "DEFAULT",
+  "status_message": "",
+  "request": "find temples near me",
+  "memory": "Person: find temples near me",
+  "report": {
+   "status": "needs_input",
+   "business_type": "temples",
+   "area": null,
+   "city": null,
+   "missing": [
+    "location"
+   ],
+   "question": null,
+   "args": null,
+   "problem": null,
+   "use_device_location": false
+  },
+  "raw_output": null
+ },
+ {
+  "observation_id": "034786efe5b72126",
+  "session_id": "4703ad54614d4ccea80ae7b1dc2dc266",
+  "time": "2026-11-27T05:51:50.138Z",
+  "level": "DEFAULT",
+  "status_message": "",
+  "request": "find fruit markets near me",
+  "memory": "Person: find fruit markets near me",
+  "report": {
+   "status": "needs_input",
+   "business_type": "fruit markets",
+   "area": null,
+   "city": null,
+   "missing": [
+    "location"
+   ],
+   "question": null,
+   "args": null,
+   "problem": null,
+   "use_device_location": false
+  },
+  "raw_output": null
+ },
+ {
+  "observation_id": "c5b9f8dbdce2cb7d",
+  "session_id": "217a15ff6c6a4c11b8669e81ea7c7d0e",
+  "time": "2026-11-27T06:00:45.252Z",
+  "level": "DEFAULT",
+  "status_message": "",
+  "request": "find malls markets near me",
+  "memory": "Person: find malls markets near me",
+  "report": {
+   "status": "needs_input",
+   "business_type": "malls markets",
+   "area": null,
+   "city": null,
+   "missing": [
+    "location"
+   ],
+   "question": null,
+   "args": null,
+   "problem": null,
+   "use_device_location": false
+  },
   "raw_output": null
  }
 ]

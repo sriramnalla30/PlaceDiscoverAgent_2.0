@@ -1,0 +1,10 @@
+{
+ "427742b37e884a4e980855e971ce2f74": {
+  "verdict": "does not apply",
+  "calls": 7,
+  "failed_calls": 0,
+  "ran_at": 1796045626.4405453,
+  "judge_model": "gemini-3.6-flash",
+  "prompt": null
+ }
+}

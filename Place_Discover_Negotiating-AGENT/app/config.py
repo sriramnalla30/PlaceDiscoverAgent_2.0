@@ -18,6 +18,7 @@ def _get(name, default=''):
 DATA_DIR = Path(_get('SCOUT_DATA_DIR') or ROOT / 'data')
 
 GROQ_API_KEY = _get('GROQ_API_KEY')
+GROQ_API_KEY_BACKUP = _get('GROQ_API_KEY_BACKUP')  # optional: takes over while the first key's limit is used up
 LANGFUSE_PUBLIC_KEY = _get('LANGFUSE_PUBLIC_KEY')
 LANGFUSE_SECRET_KEY = _get('LANGFUSE_SECRET_KEY')
 LANGFUSE_BASE_URL = _get('LANGFUSE_BASE_URL') or _get('LANGFUSE_HOST') or 'https://cloud.langfuse.com'
@@ -30,6 +31,9 @@ if not re.fullmatch(r'(?!langfuse)[a-z0-9_-]{1,40}', LANGFUSE_ENVIRONMENT):
     LANGFUSE_ENVIRONMENT = 'development'
 LLM_MODEL = _get('LLM_MODEL', 'openai/gpt-oss-120b')
 LLM_REASONING_EFFORT = _get('LLM_REASONING_EFFORT', 'low')
+# The model of the visualization agent (app/visual_agent.py), which only picks the box under an answer. Empty means LLM_MODEL:
+# in live trials the smaller openai/gpt-oss-20b showed a box where none belongs (an asked-for place that is not in the results).
+VISUAL_MODEL = _get('VISUAL_MODEL') or LLM_MODEL
 
 # The Google Maps search tool: the gosom google-maps-scraper binary ("gmaps"), run in fast mode.
 GMAPS_BIN = Path(_get('GMAPS_BIN') or ROOT / 'bin' / ('gmaps.exe' if os.name == 'nt' else 'gmaps'))
@@ -44,8 +48,14 @@ HOST = _get('HOST', '127.0.0.1')
 PORT = int(_get('PORT', '8000'))
 # Other sites whose pages may call this API from a browser, comma separated, for example https://ramplacesearch.netlify.app
 ALLOWED_ORIGINS = [o.strip().rstrip('/') for o in _get('ALLOWED_ORIGINS').split(',') if o.strip()]
-# 'shared': every visitor sees the same chat history (one person on their own machine).
-# 'per_browser': each browser sees only the chats it started (a public deployment).
-CHAT_SCOPE = _get('CHAT_SCOPE', 'shared')
-# Messages one visitor (by address) may send per hour. 0 means no limit. Protects the model key on a public deployment.
+# Messages one visitor (by account) may send per hour. 0 means no limit. Protects the model key on a public deployment.
 CHAT_RATE_PER_HOUR = int(_get('CHAT_RATE_PER_HOUR', '0'))
+
+# Accounts (app/auth.py). Everyone signs in, and each account sees only its own chats.
+# Google sign-in: the OAuth "Web application" client id from Google Cloud Console. Empty hides the working Google button.
+GOOGLE_CLIENT_ID = _get('GOOGLE_CLIENT_ID').strip()
+SESSION_DAYS = int(_get('SESSION_DAYS', '30'))                # how long a sign-in lasts before the person must sign in again
+# Accounts created at startup from "email:password;email:password". For a laptop only: leave it unset on a public deployment.
+SEED_USERS = _get('SEED_USERS')
+# Chats saved before accounts existed (data/chats/*.json) are copied into this account's history, once. Local use only.
+LEGACY_CHATS_OWNER = _get('LEGACY_CHATS_OWNER').strip().lower()

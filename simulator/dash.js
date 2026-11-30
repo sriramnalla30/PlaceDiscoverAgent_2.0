@@ -1,11 +1,18 @@
 (() => {
 const $ = s => document.querySelector(s);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
-const NAMES = { business_type: 'the type of place', area: 'the area', city: 'the city' };
+const NAMES = { business_type: 'the type of place', area: 'the area', city: 'the city', location: 'where the person is' };
+const DEVICE = { granted: 'taps Allow: the device gives its position at once', denied: 'blocks location access', timeout: 'never finds the person: the page offers its button, a second try fails too',
+                 silent: 'ignores the popup: it never answers' };
 const list = a => a.map(x => NAMES[x] || x).join(' and ');
 
 function expectation(c) {
   const e = c.expect;
+  if (e.browser && (e.firstMissing || []).includes('location')) {
+    const tail = e.aroundYou ? 'The search runs around the person: no question, no area, no city.' : e.asks ? 'The scout agent then asks for the area and city in words.' : 'The typed answer names the place, so the search runs there.';
+    return 'Scout agent says it needs where the person is, so the coordinator asks the browser (once). ' + tail;
+  }
+  if (e.browser) return 'Scout agent first reports it needs the location and the coordinator asks the browser (once). The device does not give it, so the scout agent asks for ' + list(e.firstMissing) + ' in words' + (e.asks > 1 ? ', asks again after a partial answer, and says ready after the second.' : ', and says ready after the answer.');
   if (!e.firstMissing) return 'Scout agent says ready on the first message. The coordinator asks nothing and prints the search arguments.';
   const ask = 'Scout agent says it is missing ' + list(e.firstMissing) + ', so the coordinator asks';
   return ask + (e.questionMentions ? ' for another spelling or a nearby landmark' : '') + (e.asks > 1 ? '. The first answer is not enough, so it asks again, and says ready after the second.' : '. After the answer it says ready.');
@@ -21,6 +28,7 @@ function card(c) {
   top.append(el('span', c.id.toUpperCase(), 'tag'), badge);
   const say = el('div', undefined, 'say'); say.append(el('small', 'The fake user types'));
   say.append(el('div', c.first, 'bubble'));
+  if (c.position) say.append(el('small', 'The fake device'), el('div', DEVICE[c.position] || c.position, 'bubble reply'));
   c.replies.forEach(r => { say.append(el('small', 'then answers')); say.append(el('div', r, 'bubble reply')); });
   const exp = el('div', undefined, 'expect'); exp.append(el('small', 'Expected'), el('p', expectation(c)));
   if (c.target) exp.append(el('small', 'Hunts this failure'), el('p', c.target));

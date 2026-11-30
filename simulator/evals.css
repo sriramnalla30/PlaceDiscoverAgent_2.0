@@ -1,5 +1,5 @@
 /* Evals page: a card per eval, compact result chips in a table, details in a side drawer. Tokens come from dash.css. */
-main.wide{max-width:1240px}
+main.wide{max-width:1520px}
 .evcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:22px 0 22px}
 .evcard{display:flex;flex-direction:column;gap:8px;text-align:left;padding:16px 16px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px;
   box-shadow:0 10px 30px -22px rgba(51,65,85,.5);font:inherit;color:inherit}
@@ -18,9 +18,13 @@ button.evcard{cursor:pointer}
 .evbar .search{margin:0}
 .evcount{font:12px var(--mono);color:var(--muted)}
 .evbar+.filters{margin-top:12px}
+.prodnote{margin:0 0 12px;font:12px var(--mono);color:var(--muted)}
+.prodnote.bad{color:var(--warn)}
+.prodnote .linkbtn{padding:0;font:inherit;text-decoration:underline}
+.srcbadge{margin-left:8px;vertical-align:middle;font-size:9.5px;color:#fff;background:var(--brand-deep)}
 
 .evtable{min-width:0;width:100%}
-.evtable th.stick,.evtable td.stick{position:sticky;left:0;z-index:2;background:var(--card);min-width:420px;max-width:460px;box-shadow:1px 0 0 var(--line)}
+.evtable th.stick,.evtable td.stick{position:sticky;left:0;z-index:2;background:var(--card);min-width:300px;max-width:380px;overflow-wrap:anywhere;box-shadow:1px 0 0 var(--line)}
 .evtable tr:hover td.stick{background:#fbfffd}
 .evtable th.evcol{padding:6px 8px;text-align:left}
 .colbtn{all:unset;display:flex;flex-direction:column;gap:1px;cursor:pointer;padding:5px 8px;border-radius:10px}
@@ -28,7 +32,7 @@ button.evcard{cursor:pointer}
 .evcol.on .colbtn{background:var(--mint)}
 .colbtn .cn{font:500 10.5px var(--mono);letter-spacing:.9px;color:var(--muted)}
 .colbtn .ct2{font:600 13px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink)}
-.evcell{white-space:nowrap;min-width:150px}
+.evcell{white-space:nowrap;min-width:128px}
 .evcell.dim{opacity:.45}
 .evcell>*{vertical-align:middle;margin-right:8px}
 .evcell .cnt{font:11px var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px;background:#fff;display:inline-block;margin-right:0}

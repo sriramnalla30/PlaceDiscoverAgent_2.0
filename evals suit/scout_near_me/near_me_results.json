@@ -1,0 +1,89 @@
+[
+ {
+  "observation_id": "c5b9f8dbdce2cb7d",
+  "session_id": "217a15ff6c6a4c11b8669e81ea7c7d0e",
+  "time": "2026-11-27T06:00:45.252Z",
+  "request": "find malls markets near me",
+  "request_no": 1,
+  "memory": "Person: find malls markets near me",
+  "report": {
+   "status": "needs_input",
+   "business_type": "malls markets",
+   "area": null,
+   "city": null,
+   "missing": [
+    "location"
+   ],
+   "question": null,
+   "args": null,
+   "problem": null,
+   "use_device_location": false
+  },
+  "scout_near_me": true,
+  "near_me": "yes",
+  "critique": "The person explicitly asks for malls and markets 'near me'. Under Definition 1, using 'near me' indicates a request relative to their own present location, which makes this a near-me request.",
+  "judge_model": "gemini-3.6-flash",
+  "prompt": "file",
+  "failure_type": "none",
+  "verdict": "pass",
+  "why": "The person asked for places around themselves and the scout agent took the near-me path."
+ },
+ {
+  "observation_id": "88d1fb3a2cbefb91",
+  "session_id": "217a15ff6c6a4c11b8669e81ea7c7d0e",
+  "time": "2026-11-27T06:10:24.605Z",
+  "request": "FAITH hospital address needed in vijaayawada who is specialist for lungs",
+  "request_no": 2,
+  "memory": "Person: find malls markets near me\nPerson: FAITH hospital address needed in vijaayawada who is specialist for lungs",
+  "report": {
+   "status": "needs_input",
+   "business_type": "hospitals",
+   "area": null,
+   "city": "vijaayawada",
+   "missing": [
+    "area"
+   ],
+   "question": "Please provide the area or locality in Vijayawada where you need the Faith Hospital address.",
+   "args": null,
+   "problem": null,
+   "use_device_location": false
+  },
+  "scout_near_me": false,
+  "near_me": "no",
+  "critique": "The person's newest request asks for the address of FAITH hospital in Vijayawada and a lung specialist there. The newest request replaces the previous one ('near me'). It names a specific city and hospital and does not ask for places near the person's current location.",
+  "judge_model": "gemini-3.6-flash",
+  "prompt": "file",
+  "failure_type": "none",
+  "verdict": "pass",
+  "why": "Not a near-me request, and the scout agent did not go for the device position."
+ },
+ {
+  "observation_id": "0fcd860ef313ac7e",
+  "session_id": "217a15ff6c6a4c11b8669e81ea7c7d0e",
+  "time": "2026-11-27T06:13:24.198Z",
+  "request": "FAITH hospital address needed in Vijayawada Pantakaluva Road who is specialist for lungs",
+  "request_no": 3,
+  "memory": "Person: find malls markets near me\nPerson: FAITH hospital address needed in vijaayawada who is specialist for lungs\nCoordinator asked the person: \"Please tell me the area or locality in Vijayawada where Faith Hospital is located.\"\nPerson answered: patamata\nCoordinator asked the person: \"Could you provide a correct spelling or a nearby landmark for Faith Hospital in Patamata?\"\nPerson answered: Pantakaluva Road\nPerson: retry",
+  "report": {
+   "status": "needs_input",
+   "business_type": "hospitals",
+   "area": "Pantakaluva Road",
+   "city": "Vijayawada",
+   "missing": [
+    "area"
+   ],
+   "question": "Could you provide a different spelling of the area or a nearby landmark?",
+   "args": null,
+   "problem": null,
+   "use_device_location": false
+  },
+  "scout_near_me": false,
+  "near_me": "no",
+  "critique": "The person's initial request asked for places near them, but their newer request asks for the address of Faith Hospital in Patamata, Vijayawada (specifically on Pantakaluva Road). The edge rule states that the request at the end of the conversation replaces older ones. The final request names specific locations and does not ask for places near the person's current location.",
+  "judge_model": "gemini-3.6-flash",
+  "prompt": "file",
+  "failure_type": "none",
+  "verdict": "pass",
+  "why": "Not a near-me request, and the scout agent did not go for the device position."
+ }
+]

@@ -78,5 +78,125 @@
   "ran_at": 1794906671.2470837,
   "judge_model": "qwen/qwen3.8-27b",
   "prompt": "v1"
+ },
+ "427742b37e884a4e980855e971ce2f74": {
+  "verdict": "pass",
+  "calls": 2,
+  "failed_calls": 0,
+  "ran_at": 1794993372.0623794,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "3079c532ba8149b184da025b4f60af19": {
+  "verdict": "pass",
+  "calls": 3,
+  "failed_calls": 0,
+  "ran_at": 1794997866.4211903,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "9db34b5189a44de3acf9d5cf0d473768": {
+  "verdict": "pass",
+  "calls": 1,
+  "failed_calls": 0,
+  "ran_at": 1795038390.1356258,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "0fed776a1e784549993617a371112a1c": {
+  "verdict": "pass",
+  "calls": 2,
+  "failed_calls": 0,
+  "ran_at": 1795521972.8811147,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "5a19612f0794497aa09149ba4b0e7615": {
+  "verdict": "pass",
+  "calls": 1,
+  "failed_calls": 0,
+  "ran_at": 1795522061.0690844,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "e20d746aab2340419f7b501d38736c9c": {
+  "verdict": "pass",
+  "calls": 1,
+  "failed_calls": 0,
+  "ran_at": 1795522131.5009124,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "9eaafd69c34e45dd9ab3fb114c7acf9c": {
+  "verdict": "no scout call",
+  "calls": 0,
+  "failed_calls": 0,
+  "ran_at": 1795522153.7106688,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "138162e1177647caa71a448a85038c1a": {
+  "verdict": "pass",
+  "calls": 1,
+  "failed_calls": 0,
+  "ran_at": 1795522246.1914892,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "44056209bffb435b909bdc7dfa363e3c": {
+  "verdict": "pass",
+  "calls": 2,
+  "failed_calls": 0,
+  "ran_at": 1795522539.7821813,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "3468e947c93749f4bdd6e67a9480ab59": {
+  "verdict": "fail",
+  "calls": 2,
+  "failed_calls": 1,
+  "ran_at": 1795522598.9427342,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "c6599eebc67c49518ef98666f7ef358f": {
+  "verdict": "pass",
+  "calls": 1,
+  "failed_calls": 0,
+  "ran_at": 1795522664.8290846,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "813d83cf324e4eee8808462b65925900": {
+  "verdict": "pass",
+  "calls": 2,
+  "failed_calls": 0,
+  "ran_at": 1795522762.6322162,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "457ca12557c64935bb3846f40a602c80": {
+  "verdict": "pass",
+  "calls": 2,
+  "failed_calls": 0,
+  "ran_at": 1795522863.9698708,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "4b6c62d047294726ab1c9ad28b106fae": {
+  "verdict": "pass",
+  "calls": 2,
+  "failed_calls": 0,
+  "ran_at": 1795522954.5834157,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
+ },
+ "04526816877b4d7a99ff4354e7af7710": {
+  "verdict": "pass",
+  "calls": 3,
+  "failed_calls": 0,
+  "ran_at": 1795531236.1670759,
+  "judge_model": "qwen/qwen3.8-27b",
+  "prompt": "v1"
  }
 }

@@ -1,0 +1,10 @@
+{
+ "217a15ff6c6a4c11b8669e81ea7c7d0e": {
+  "verdict": "pass",
+  "calls": 3,
+  "failed_calls": 0,
+  "ran_at": 1795973835.7166734,
+  "judge_model": "gemini-3.6-flash",
+  "prompt": "file"
+ }
+}

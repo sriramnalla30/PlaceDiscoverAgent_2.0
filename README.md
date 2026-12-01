@@ -4,6 +4,76 @@ A place-finding assistant for people in India. A **coordinator** agent talks to 
 
 **Live:** https://ramplacesearch.netlify.app
 
+![Follow-up answer with two places side by side, next to the full list of results](screenshots/app-compare.jpg)
+
+*Ask a follow-up question and an **answer agent** reads the saved results. When you compare places, a box under the reply can set them side by side, and the full list stays open on the right.*
+
+---
+
+## The app
+
+### Start with one sentence
+
+![Home screen with example searches and a card showing what Scout can do](screenshots/app-home.jpg)
+
+### Results you can act on
+
+![Results page with summary numbers, top picks, filters, place cards and the steps the agents took](screenshots/app-results.jpg)
+
+Summary numbers, the best, most reviewed and closest places, sorting and filters, and one card per place with call and directions buttons. The panel on the right shows each step the agents took.
+
+### On a phone
+
+<p align="center">
+  <img src="screenshots/phone-home.jpg" width="300" alt="Home screen on a phone">
+  &nbsp;&nbsp;&nbsp;
+  <img src="screenshots/phone-list.jpg" width="300" alt="List of results on a phone">
+</p>
+
+---
+
+## The simulator
+
+A fake user types into the chat page, answers the coordinator's questions, and is then checked on what the agents did.
+
+### Test cases
+
+![Test cases, each with what the fake user types, what is expected and the last result](screenshots/simulator-cases.jpg)
+
+### Watching a run
+
+![A finished run with the arguments built for the search tool and all nine checks passed](screenshots/simulator-run.jpg)
+
+The card at the bottom left lists every check for the run. The run page uses the simulator's own copy of the chat page, which is an older design than the app's current one.
+
+### All runs
+
+![Totals of passed, failed and errored runs above a table of every run](screenshots/simulator-runs.jpg)
+
+### Timeline
+
+![Step-by-step view of who sent what to whom between the person, the coordinator, the scout agent and its tools](screenshots/simulator-timeline.jpg)
+
+Each step names who is talking to whom, what they were given and what they returned.
+
+---
+
+## The evals dashboard
+
+### Seven evals
+
+![One card per eval with its pass, fail and review counts](screenshots/evals-summary.jpg)
+
+### Every session against every eval
+
+![Table with one row per chat session and one column per eval](screenshots/evals-table.jpg)
+
+### Why a result failed
+
+![Side panel showing the reply that was judged, the scores and the reason it failed](screenshots/evals-detail.jpg)
+
+Press any result to see what was checked and why it got that verdict.
+
 ---
 
 ## Older versions

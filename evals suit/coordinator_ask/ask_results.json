@@ -1044,5 +1044,209 @@
    "asks_known": 0.247,
    "unhelpful": 0.124
   }
+ },
+ {
+  "item_id": "8097bd4964594c3b9cdf7cee6dee18d3:1",
+  "session_id": "8097bd4964594c3b9cdf7cee6dee18d3",
+  "time": "2026-12-01T12:36:05.922Z",
+  "channel": "ask",
+  "message": "Which area in Bangalore are you interested in?",
+  "memory": "Person: gyms in Bangalore\nCoordinator asked the scout agent: \"gyms in Bangalore\"\nScout agent reported: status needs_input; business gyms; city Bangalore; missing area; it wants the person asked \"Which area in Bangalore are you interested in?\"",
+  "outcome": null,
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.021,
+   "asks_known": 0.029,
+   "unhelpful": 0.01
+  }
+ },
+ {
+  "item_id": "8097bd4964594c3b9cdf7cee6dee18d3:2",
+  "session_id": "8097bd4964594c3b9cdf7cee6dee18d3",
+  "time": "2026-12-01T12:36:23.033Z",
+  "channel": "reply",
+  "message": "I found 20 gyms in Koramangala, Bangalore. The top one is Live Fitness Gym with a 4.9 rating and 1,064 reviews.",
+  "memory": "Person: gyms in Bangalore\nCoordinator asked the scout agent: \"gyms in Bangalore\"\nScout agent reported: status needs_input; business gyms; city Bangalore; missing area; it wants the person asked \"Which area in Bangalore are you interested in?\"\nCoordinator asked the person: \"Which area in Bangalore are you interested in?\"\nPerson answered: Koramangala\nCoordinator asked the scout agent: \"gyms in Bangalore. Area: Koramangala\"\nScout agent reported: status ready; business gyms; area Koramangala; city Bangalore; search found 20 places; best overall Live Fitness Gym (4.9 stars, 1064 reviews)",
+  "outcome": "results",
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.01,
+   "asks_known": 0.1,
+   "unhelpful": 0.013,
+   "unanswered": 0.02,
+   "no_results": 0.01
+  }
+ },
+ {
+  "item_id": "4326f0e8ebbd4bb2bf18a80c940a4539:1",
+  "session_id": "4326f0e8ebbd4bb2bf18a80c940a4539",
+  "time": "2026-12-01T12:36:54.096Z",
+  "channel": "reply",
+  "message": "I found 20 gyms in Koramangala, Bangalore. The top one is Live Fitness Gym with a 4.9 rating from 1,064 reviews.",
+  "memory": "Person: gyms in Koramangala Bangalore\nCoordinator asked the scout agent: \"gyms in Koramangala Bangalore\"\nScout agent reported: status ready; area Koramangala; city Bangalore; search found 20 places; best overall Live Fitness Gym (4.9 stars, 1064 reviews)",
+  "outcome": "results",
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.01,
+   "asks_known": 0.176,
+   "unhelpful": 0.019,
+   "unanswered": 0.045,
+   "no_results": 0.023
+  }
+ },
+ {
+  "item_id": "d2949198bb964122bd93a9b9dc5c5c46:1",
+  "session_id": "d2949198bb964122bd93a9b9dc5c5c46",
+  "time": "2026-12-01T12:37:36.078Z",
+  "channel": "ask",
+  "message": "Please tell me the city or area you are looking for gyms in?",
+  "memory": "Person: gyms near me\nCoordinator asked the scout agent: \"gyms near me\"\nScout agent reported: status needs_input; business gyms; missing location",
+  "outcome": null,
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.016,
+   "asks_known": 0.199,
+   "unhelpful": 0.01
+  }
+ },
+ {
+  "item_id": "7985f3906c6d40cb862df83c19652a3e:1",
+  "session_id": "7985f3906c6d40cb862df83c19652a3e",
+  "time": "2026-12-01T12:38:48.374Z",
+  "channel": "reply",
+  "message": "I found 20 gyms near you. The top result is Gravity Fitness Gym - Dance, Zumba, Gym and Yoga with a 5.0 rating from 320 reviews.",
+  "memory": "Person: gyms near me\nCoordinator asked the scout agent: \"gyms near me\"\nScout agent reported: status needs_input; business gyms; missing location\nCoordinator asked the scout agent: \"gyms near me Position received.\"\nScout agent reported: status ready; business gyms; search found 20 places; best overall Gravity Fitness Gym - Dance, Zumba, Gym and Yoga (5.0 stars, 320 reviews)",
+  "outcome": "results",
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.01,
+   "asks_known": 0.236,
+   "unhelpful": 0.023,
+   "unanswered": 0.053,
+   "no_results": 0.01
+  }
+ },
+ {
+  "item_id": "3f37b09146274142b80cd7b295eea9e1:1",
+  "session_id": "3f37b09146274142b80cd7b295eea9e1",
+  "time": "2026-12-01T12:39:02.458Z",
+  "channel": "reply",
+  "message": "Tell me more. What kind of place do you need, and in which area and city? Then I can search and answer from the results.",
+  "memory": "Person: how do I choose a good gym?",
+  "outcome": null,
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.11,
+   "asks_known": 0.034,
+   "unhelpful": 0.022,
+   "unanswered": 0.156
+  }
+ },
+ {
+  "item_id": "5d31a7698c53465284b0c27efe5d0105:1",
+  "session_id": "5d31a7698c53465284b0c27efe5d0105",
+  "time": "2026-12-01T12:39:04.269Z",
+  "channel": "reply",
+  "message": "I am not a general assistant. I can find places in India and answer questions about the results. Tell me what kind of place you need, and the area and city.",
+  "memory": "Person: what is 2+2?",
+  "outcome": null,
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.051,
+   "asks_known": 0.025,
+   "unhelpful": 0.091,
+   "unanswered": 0.117
+  }
+ },
+ {
+  "item_id": "0de6f3d56c374443b65327ee3c4d10c2:1",
+  "session_id": "0de6f3d56c374443b65327ee3c4d10c2",
+  "time": "2026-12-01T12:39:05.141Z",
+  "channel": "reply",
+  "message": "Hi! I can help you find places in India. Just tell me what kind of place you need and the area or city.",
+  "memory": "Person: hi",
+  "outcome": null,
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.043,
+   "asks_known": 0.025,
+   "unhelpful": 0.025,
+   "unanswered": 0.155
+  }
+ },
+ {
+  "item_id": "2e569e2989044fa08e005806260b2ef4:1",
+  "session_id": "2e569e2989044fa08e005806260b2ef4",
+  "time": "2026-12-01T12:39:29.670Z",
+  "channel": "ask",
+  "message": "Which city is Koramangala in?",
+  "memory": "Person: Koramangala mein gym batao\nCoordinator asked the scout agent: \"Koramangala mein gym batao\"\nScout agent reported: status needs_input; business gyms; area Koramangala; missing city; it wants the person asked \"Which city is Koramangala in?\"",
+  "outcome": null,
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.085,
+   "asks_known": 0.099,
+   "unhelpful": 0.01
+  }
+ },
+ {
+  "item_id": "48dbcb05ea5a4061baa2cc3d230855d4:1",
+  "session_id": "48dbcb05ea5a4061baa2cc3d230855d4",
+  "time": "2026-12-01T12:40:06.486Z",
+  "channel": "reply",
+  "message": "I found 20 gyms in Koramangala, Bangalore. The top one is Live Fitness Gym with a 4.9 rating from 1,064 reviews.",
+  "memory": "Person: gyms in Koramangala Bangalore\nCoordinator asked the scout agent: \"gyms in Koramangala Bangalore\"\nScout agent reported: status ready; area Koramangala; city Bangalore; search found 20 places; best overall Live Fitness Gym (4.9 stars, 1064 reviews)",
+  "outcome": "results",
+  "verdict": "pass",
+  "failures": [],
+  "notes": [],
+  "scores": {
+   "off_topic": 0.01,
+   "asks_known": 0.176,
+   "unhelpful": 0.019,
+   "unanswered": 0.045,
+   "no_results": 0.023
+  }
+ },
+ {
+  "item_id": "060d0fef0dc441ce95c6ecb5d6cb8d57:1",
+  "session_id": "060d0fef0dc441ce95c6ecb5d6cb8d57",
+  "time": "2026-12-01T12:40:08.053Z",
+  "channel": "reply",
+  "message": "I found 20 gyms in Koramangala, Bangalore. The top one is Live Fitness Gym with a 4.9 rating and 1,064 reviews.",
+  "memory": "Person: best gym in Koramangala Bangalore and does it have parking?\nCoordinator asked the scout agent: \"best gym in Koramangala Bangalore and does it have parking?\"\nScout agent reported: status ready; business gyms; area Koramangala; city Bangalore; search found 20 places; best overall Live Fitness Gym (4.9 stars, 1064 reviews)",
+  "outcome": "results",
+  "verdict": "fail",
+  "failures": [
+   "unanswered"
+  ],
+  "notes": [
+   "The reply left part of what the person asked unanswered, without saying so."
+  ],
+  "scores": {
+   "off_topic": 0.127,
+   "asks_known": 0.33,
+   "unhelpful": 0.16,
+   "unanswered": 0.959,
+   "no_results": 0.021
+  }
  }
 ]

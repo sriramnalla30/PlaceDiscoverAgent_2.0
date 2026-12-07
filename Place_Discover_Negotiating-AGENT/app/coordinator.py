@@ -4,6 +4,8 @@
                       scout says needs_input(question)            -> ask_user(question) -> scout_agent(request + answer)
                       scout says needs_input, missing "location"  -> ask_browser() -> scout_agent(request + one sentence)
                       scout says ready(args, search)              -> coordinator tells the person what was found; the UI shows the stored results
+                      ready, with a question the search cannot settle (ask_about)
+                                                                  -> the code calls answer_agent with it, and its answer is the reply
     question about found places or the chat -> coordinator -> answer_agent(question, search ids) -> its answer goes to the person as written
                       then, outside the coordinator, the visualization agent may pick one ready-made box to show under that answer
 
@@ -26,7 +28,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
 from app import config, location, observability, visual_agent
-from app.answer_agent import RELAY_STEP, relay_answer
+from app.answer_agent import RELAY_STEP, can_search_again, relay_answer, search_request
 from app.llm import backup_key, get_llm, retry_empty_reply, retry_middleware
 from app.prompts import load_prompt
 from app.tools import answer_agent, ask_browser, ask_user, scout_agent
@@ -45,8 +47,9 @@ QUESTION_TOOLS = ('ask_user', 'ask_browser')  # both put a question to the perso
 
 
 class AnswerGoesToScout(AgentMiddleware):
-    """Right after the person answers ask_user, only the scout agent may decide what comes next. The prompt says so, but the model
-    kept going straight to ask_browser on "use my location", or asked its own question again, so the scout never saw the answer.
+    """Right after an answer, to ask_user or the sentence ask_browser returns, only the scout agent may decide what comes next. The
+    prompt says so, but the model kept going straight to ask_browser on "use my location", or asked its own question again (also
+    after the location was blocked), so the scout never saw the answer.
     When the model puts a question at that step, the code calls scout_agent with the last request plus the answer instead. A call
     to an agent, or a reply in words (the person dropped the search), stays as it is. Taking the two tools away from the model
     does not work: it calls them anyway and Groq refuses the whole reply. Nothing here reads what the person meant."""
@@ -54,7 +57,7 @@ class AnswerGoesToScout(AgentMiddleware):
     def wrap_model_call(self, request, handler):
         response = handler(request)
         messages = request.messages
-        if not messages or messages[-1].type != 'tool' or messages[-1].name != 'ask_user':
+        if not messages or messages[-1].type != 'tool' or messages[-1].name not in QUESTION_TOOLS:
             return response
         asked = [c['args'].get('request') for m in messages if m.type == 'ai' for c in m.tool_calls if c['name'] == 'scout_agent']
         reply = next((m for m in response.result if m.type == 'ai'), None)
@@ -66,11 +69,73 @@ class AnswerGoesToScout(AgentMiddleware):
         return ModelResponse(result=[AIMessage(content='', tool_calls=[call])])
 
 
+class ReadyGoesToAnswer(AgentMiddleware):
+    """When the scout agent's report is ready and names a question the search cannot settle (ask_about), the code hands that
+    question to the answer agent, about the search just run. The coordinator's model is not asked at that step, so it cannot
+    reply with the count instead, or state something the report does not hold. Whether there is such a question is the scout
+    agent's decision: nothing here reads what the person meant.
+    When the search was one the answer agent itself asked for, it also gets the list it asked from: that list holds the place the
+    person named ("the first gym"), without which the new places cannot be compared with it."""
+
+    def wrap_model_call(self, request, handler):
+        left = _left_to_answer(request.messages)
+        if left is None:
+            return handler(request)
+        question, search_id = left
+        asked = search_request(request.messages) or {}
+        listed = [s['id'] for s in asked.get('searches') or [] if isinstance(s, dict) and s.get('id')]
+        search_ids = list(dict.fromkeys([*listed[-1:], search_id]))  # the answer agent reads at most two
+        call = {'name': 'answer_agent', 'args': {'question': question, 'search_ids': search_ids},
+                'id': f'call_ready_{uuid.uuid4().hex[:12]}', 'type': 'tool_call'}
+        return ModelResponse(result=[AIMessage(content='', tool_calls=[call])])
+
+
+class AnswerNeedsSearch(AgentMiddleware):
+    """The mirror of ReadyGoesToAnswer. When the answer agent says its saved results cannot answer and another search could (status
+    needs_search), the code hands the search it asked for to the scout agent, as a normal scout_agent call: the new search is saved in
+    this chat and shown like any other. The report that comes back goes to the answer agent as usual (ReadyGoesToAnswer, when the scout
+    agent writes a question in ask_about). The coordinator's model is not asked at this step. The answer agent may ask only once in a
+    turn (answer_agent.can_search_again), so the two agents cannot loop."""
+
+    def wrap_model_call(self, request, handler):
+        wanted = _search_wanted(request.messages)
+        if wanted is None:
+            return handler(request)
+        call = {'name': 'scout_agent', 'args': {'request': wanted}, 'id': f'call_again_{uuid.uuid4().hex[:12]}', 'type': 'tool_call'}
+        return ModelResponse(result=[AIMessage(content='', tool_calls=[call])])
+
+
+def _search_wanted(messages) -> str | None:
+    """The search the answer agent asked the scout agent for, when the last message is that request; else None."""
+    if not messages or messages[-1].type != 'tool' or messages[-1].name != 'answer_agent':
+        return None
+    result = _json_or_text(messages[-1].content)
+    wanted = result.get('search_again') if isinstance(result, dict) and result.get('status') == 'needs_search' else None
+    if not (isinstance(wanted, str) and wanted.strip()) or not can_search_again(messages[:-1]):  # a second request in one turn is never run
+        return None
+    return wanted.strip()
+
+
+def _left_to_answer(messages) -> tuple[str, str] | None:
+    """(question, search id) when the last message is a ready scout report with a question left to answer, else None."""
+    if not messages or messages[-1].type != 'tool' or messages[-1].name != 'scout_agent':
+        return None
+    report = _json_or_text(messages[-1].content)
+    if not isinstance(report, dict) or report.get('status') != 'ready':
+        return None
+    question, search = report.get('ask_about'), report.get('search')
+    search_id = search.get('id') if isinstance(search, dict) else None
+    if not (isinstance(question, str) and question.strip() and search_id):
+        return None
+    return question.strip(), search_id
+
+
 @lru_cache
 def get_coordinator():
-    return create_agent(get_llm('Coordinator: model call'), tools=[ask_user, ask_browser, scout_agent, answer_agent],
+    return create_agent(get_llm('Coordinator: model call', key=config.GROQ_API_KEY_COORDINATOR or None), tools=[ask_user, ask_browser, scout_agent, answer_agent],
                         system_prompt=load_prompt('coordinator'), checkpointer=get_checkpointer(),
-                        middleware=[retry_middleware(), AnswerGoesToScout(), retry_empty_reply(), relay_answer(), backup_key()],
+                        middleware=[retry_middleware(), AnswerGoesToScout(), ReadyGoesToAnswer(), AnswerNeedsSearch(), retry_empty_reply(), relay_answer(),
+                                    backup_key()],
                         name='Coordinator')
 
 
@@ -87,6 +152,14 @@ def _text(content) -> str:
     if isinstance(content, str):
         return content
     return ''.join(b.get('text', '') for b in content if isinstance(b, dict))
+
+
+def found_searches(result) -> list[str]:
+    """The ids of the searches a scout report brought back: the one it shows, then every other one it saved, each once."""
+    if not isinstance(result, dict):
+        return []
+    ids = [(result.get('search') or {}).get('id')] + [s.get('id') for s in result.get('saved') or [] if isinstance(s, dict)]
+    return [i for i in dict.fromkeys(ids) if i]
 
 
 def _json_or_text(content):
@@ -184,6 +257,9 @@ def stream_events(thread_id: str, text: str, position: dict | None = None, posit
     try:
         for mode, chunk in graph.stream(payload, run_config, stream_mode=['updates', 'custom']):
             if mode == 'custom':
+                if chunk.get('agent') == 'scout' and chunk.get('kind') == 'result':
+                    for search_id in found_searches(chunk.get('data')):
+                        trace.search_data(search_id)  # every place found, for the evals (the tool's own trace keeps only three)
                 yield {'type': 'sub', **chunk}
                 continue
             if '__interrupt__' in chunk:

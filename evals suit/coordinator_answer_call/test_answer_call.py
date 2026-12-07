@@ -106,7 +106,8 @@ class Verdicts(unittest.TestCase):
     def test_every_combination(self):
         self.assertEqual(ev.verdict_of('yes', True), ('pass', 'none'))
         self.assertEqual(ev.verdict_of('yes', False), ('fail', 'not_called'))
-        self.assertEqual(ev.verdict_of('no', False), ('pass', 'none'))
+        # not a question for the answer agent (a search, thanks, a relayed report...): the eval does not apply, unless it was called anyway
+        self.assertEqual(ev.verdict_of('no', False), ('na', None))
         self.assertEqual(ev.verdict_of('no', True), ('fail', 'called_wrongly'))
         self.assertEqual(ev.verdict_of(None, True), ('unknown', None))
         for was_called in (True, False):  # does not apply is neither a pass nor a fail
@@ -152,7 +153,7 @@ class Judging(unittest.TestCase):
 
     def test_the_four_outcomes_of_a_judged_call(self):
         outcomes = [(says('yes'), True, ('pass', 'none')), (says('yes'), False, ('fail', 'not_called')),
-                    (says('no'), True, ('fail', 'called_wrongly')), (says('no'), False, ('pass', 'none'))]
+                    (says('no'), True, ('fail', 'called_wrongly')), (says('no'), False, ('na', None))]
         for ask, did_call, want in outcomes:
             result = ev.judge(self.call('person_message', 'x', did_call), ask=ask)
             self.assertEqual((result['verdict'], result['failure_type']), want)
@@ -177,7 +178,7 @@ class Judging(unittest.TestCase):
         ask, asked = self.flaky(TimeoutError('The read operation timed out'), urllib.error.URLError('reset'), ConnectionResetError())
         with mock.patch.object(ev.time, 'sleep'), redirect_stdout(io.StringIO()):
             result = ev.judge(self.call('person_message', 'hi'), ask=ask)
-        self.assertEqual((result['verdict'], len(asked)), ('pass', 4))
+        self.assertEqual((result['expected'], len(asked)), ('no', 4))
 
     def test_a_judge_that_keeps_timing_out_stops_the_run_instead_of_crashing_it(self):
         ask, asked = self.flaky(*[TimeoutError()] * 9)
@@ -194,7 +195,7 @@ class Judging(unittest.TestCase):
 
     def test_after_a_scout_report_no_model_is_asked_and_no_answer_call_is_expected(self):
         result = ev.judge(self.call('scout_report', 'ready'), ask=no_judge)
-        self.assertEqual((result['expected'], result['source'], result['verdict']), ('no', 'rule', 'pass'))
+        self.assertEqual((result['expected'], result['source'], result['verdict']), ('no', 'rule', 'na'))
         self.assertIn('ready', result['critique'])
         self.assertEqual(ev.judge(self.call('scout_report', 'ready', True), ask=no_judge)['failure_type'], 'called_wrongly')
 
@@ -206,13 +207,13 @@ class Judging(unittest.TestCase):
 
     def test_after_the_browser_answered_no_answer_call_is_expected(self):
         result = ev.judge(self.call('browser_answer', 'Position received.'), ask=no_judge)
-        self.assertEqual((result['expected'], result['source'], result['verdict']), ('no', 'rule', 'pass'))
+        self.assertEqual((result['expected'], result['source'], result['verdict']), ('no', 'rule', 'na'))
         self.assertIn('Position received.', result['critique'])
         self.assertEqual(ev.judge(self.call('browser_answer', 'Position received.', True), ask=no_judge)['failure_type'], 'called_wrongly')
 
     def test_after_the_answer_agent_gave_words_no_further_call_is_expected(self):
         result = ev.judge(self.call('answer_report', True), ask=no_judge)
-        self.assertEqual((result['expected'], result['source'], result['verdict']), ('no', 'rule', 'pass'))
+        self.assertEqual((result['expected'], result['source'], result['verdict']), ('no', 'rule', 'na'))
         self.assertEqual(ev.judge(self.call('answer_report', True, True), ask=no_judge)['failure_type'], 'called_wrongly')
 
     def test_after_the_answer_agent_gave_no_words_the_call_is_not_judged(self):
@@ -279,7 +280,7 @@ class Pulling(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(ev, 'HERE', Path(folder)), mock.patch.object(ev, 'judge_prompt', return_value=FakePrompt()), \
                 mock.patch.object(ev.eval_core, '_paged', return_value=self.session()), mock.patch.object(ev.eval_core, '_ask', self.judge_by_words):
             results = ev.run_session('sess1')
-            self.assertEqual([r['verdict'] for r in results], ['pass', 'pass', 'pass', 'fail', 'fail'])
+            self.assertEqual([r['verdict'] for r in results], ['na', 'na', 'pass', 'fail', 'fail'])  # a search and a relayed report do not apply
             self.assertEqual([r['failure_type'] for r in results if r['verdict'] == 'fail'], ['not_called', 'called_wrongly'])
             saved = json.loads((Path(folder) / 'answer_call_sessions.json').read_text(encoding='utf-8'))['sess1']
             self.assertEqual((saved['verdict'], saved['calls'], saved['failed_calls'], saved['prompt']), ('fail', 5, 2, 'v7'))
@@ -308,9 +309,9 @@ class Pulling(unittest.TestCase):
                 with mock.patch.object(ev.eval_core, '_paged', return_value=rows):
                     ev.run_session(sid, ask=says(answer))
             results = json.loads((Path(folder) / 'answer_call_results.json').read_text(encoding='utf-8'))
-            self.assertEqual([(r['call_id'], r['verdict']) for r in results], [('b1', 'pass'), ('a1', 'fail')])  # oldest first
+            self.assertEqual([(r['call_id'], r['verdict']) for r in results], [('b1', 'na'), ('a1', 'fail')])  # oldest first
             sessions = json.loads((Path(folder) / 'answer_call_sessions.json').read_text(encoding='utf-8'))
-            self.assertEqual((sessions['a']['verdict'], sessions['b']['verdict']), ('fail', 'pass'))
+            self.assertEqual((sessions['a']['verdict'], sessions['b']['verdict']), ('fail', 'does not apply'))
 
 
 def result(verdict='pass', **more):

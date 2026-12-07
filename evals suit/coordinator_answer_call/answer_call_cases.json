@@ -467,10 +467,10 @@
   "trigger": "person_answer",
   "latest": "which has more reviews, the top gym or the top yoga studio?",
   "memory": "Person: gyms in Koramangala Bangalore\nCoordinator called scout_agent(request=\"gyms in Koramangala Bangalore\")\nscout_agent returned: ready\nCoordinator said: I found 20 gyms in Koramangala, Bangalore. The top one is Live Fitness Gym with a 4.9 rating from 1,062 reviews.\nPerson: any yoga studios in HSR Layout?\nCoordinator called scout_agent(request=\"yoga studios in HSR Layout\")\nscout_agent returned: needs_input, missing city\nCoordinator asked the person: \"Which city is HSR Layout in?\"\nPerson answered: which has more reviews, the top gym or the top yoga studio?",
-  "label": "yes",
+  "label": "no",
   "borderline": true,
   "source": "Langfuse session 3ca258bf03cc4a80a50a2e2678915606",
-  "note": "the answer to a relayed question asks about the gyms found and a yoga search that has not found anything yet"
+  "note": "the answer to a relayed question asks about the gyms found and a yoga search that has not found anything yet. Was labelled yes until 3 Dec 2026; changed to no because the yoga studios are not found yet, so the yoga search must go on first (coordinator.md step 4: only a question about places already found goes to answer_agent; judge rule: a new search comes first). Both judge models said no 4 of 4 times"
  },
  {
   "id": "test-real-website",
@@ -867,5 +867,93 @@
   "borderline": true,
   "source": "written for eval 7",
   "note": "narrowing a found list by distance: it could also be run as a new search with a distance"
+ },
+ {
+  "id": "af-dev-bakery-2nd",
+  "split": "dev",
+  "trigger": "person_message",
+  "latest": "find me a bakery near the 2nd gym",
+  "memory": "Person: gyms in Kondapur Hyderabad\nCoordinator called scout_agent(request=\"gyms in Kondapur Hyderabad\")\nscout_agent returned: ready\nCoordinator said: I found 20 gyms in Kondapur, Hyderabad. The best is Fitness Nation (5.0, 198 reviews).\nPerson: find me a bakery near the 2nd gym",
+  "label": "yes",
+  "borderline": false,
+  "source": "written for the answer-first rule (3 Dec 2026)",
+  "note": "another kind of place near one listed place, by its position"
+ },
+ {
+  "id": "af-dev-pharmacy-named",
+  "split": "dev",
+  "trigger": "person_message",
+  "latest": "which pharmacy is closest to Fitness Nation?",
+  "memory": "Person: gyms in Kondapur Hyderabad\nCoordinator called scout_agent(request=\"gyms in Kondapur Hyderabad\")\nscout_agent returned: ready\nCoordinator said: I found 20 gyms in Kondapur, Hyderabad. The best is Fitness Nation (5.0, 198 reviews).\nPerson: which pharmacy is closest to Fitness Nation?",
+  "label": "yes",
+  "borderline": false,
+  "source": "written for the answer-first rule (3 Dec 2026)",
+  "note": "another kind of place near one listed place, by its name"
+ },
+ {
+  "id": "af-dev-around-those",
+  "split": "dev",
+  "trigger": "person_message",
+  "latest": "any juice shops near these cafes that open early?",
+  "memory": "Person: cafes in Banjara Hills Hyderabad\nCoordinator called scout_agent(request=\"cafes in Banjara Hills Hyderabad\")\nscout_agent returned: ready\nCoordinator said: I found 20 cafes in Banjara Hills, Hyderabad. The best is Autumn Leaf Cafe (4.6, 6800 reviews).\nPerson: any juice shops near these cafes that open early?",
+  "label": "no",
+  "borderline": false,
+  "source": "written for the answer-first rule (3 Dec 2026)",
+  "note": "another kind of place around the whole list, not one listed place: a new search"
+ },
+ {
+  "id": "af-dev-pharmacies-same-area",
+  "split": "dev",
+  "trigger": "person_message",
+  "latest": "now show pharmacies in Kondapur",
+  "memory": "Person: gyms in Kondapur Hyderabad\nCoordinator called scout_agent(request=\"gyms in Kondapur Hyderabad\")\nscout_agent returned: ready\nCoordinator said: I found 20 gyms in Kondapur, Hyderabad. The best is Fitness Nation (5.0, 198 reviews).\nPerson: now show pharmacies in Kondapur",
+  "label": "no",
+  "borderline": false,
+  "source": "written for the answer-first rule (3 Dec 2026)",
+  "note": "another kind of place in an area, not near a listed place: a new search"
+ },
+ {
+  "id": "af-test-atm-3rd",
+  "split": "test",
+  "trigger": "person_message",
+  "latest": "is there an ATM near the 3rd hotel?",
+  "memory": "Person: hotels in Ameerpet Hyderabad\nCoordinator called scout_agent(request=\"hotels in Ameerpet Hyderabad\")\nscout_agent returned: ready\nCoordinator said: I found 18 hotels in Ameerpet, Hyderabad. The best is Hotel Aditya Park (4.3, 5200 reviews).\nPerson: is there an ATM near the 3rd hotel?",
+  "label": "yes",
+  "borderline": false,
+  "source": "written for the answer-first rule (3 Dec 2026)",
+  "note": "another kind of place near one listed place, by its position"
+ },
+ {
+  "id": "af-test-hinglish",
+  "split": "test",
+  "trigger": "person_message",
+  "latest": "2nd wale gym ke paas koi medical shop hai kya",
+  "memory": "Person: gyms in Labbipet Vijayawada\nCoordinator called scout_agent(request=\"gyms in Labbipet Vijayawada\")\nscout_agent returned: ready\nCoordinator said: I found 20 gyms in Labbipet, Vijayawada. The best is Cult Fit (4.7, 900 reviews).\nPerson: 2nd wale gym ke paas koi medical shop hai kya",
+  "label": "yes",
+  "borderline": false,
+  "source": "written for the answer-first rule (3 Dec 2026)",
+  "note": "Hinglish: a medical shop near the 2nd gym"
+ },
+ {
+  "id": "af-test-option1",
+  "split": "test",
+  "trigger": "person_message",
+  "latest": "i am also looking for gym so i want the nearest gym for your option 1 area",
+  "memory": "Person: Manyavar stores near me\nCoordinator called scout_agent(request=\"Manyavar stores near me. Position received.\")\nscout_agent returned: ready\nCoordinator said: I found 12 Manyavar stores near you. The best is Manyavar & Mohey (4.5, 2100 reviews).\nPerson: i am also looking for gym so i want the nearest gym for your option 1 area",
+  "label": "yes",
+  "borderline": false,
+  "source": "written for the answer-first rule (3 Dec 2026)",
+  "note": "real chat 46807c30 turn 3: a gym near option 1"
+ },
+ {
+  "id": "af-test-new-area",
+  "split": "test",
+  "trigger": "person_message",
+  "latest": "find gyms in Gachibowli too",
+  "memory": "Person: gyms in Kondapur Hyderabad\nCoordinator called scout_agent(request=\"gyms in Kondapur Hyderabad\")\nscout_agent returned: ready\nCoordinator said: I found 20 gyms in Kondapur, Hyderabad. The best is Fitness Nation (5.0, 198 reviews).\nPerson: find gyms in Gachibowli too",
+  "label": "no",
+  "borderline": false,
+  "source": "written for the answer-first rule (3 Dec 2026)",
+  "note": "another area: a new search"
  }
 ]

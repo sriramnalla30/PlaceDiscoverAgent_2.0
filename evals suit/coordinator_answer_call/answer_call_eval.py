@@ -19,9 +19,10 @@ For EVERY coordinator model call in a Langfuse session (the observations named "
   3. Compare the two:
        needed + called          PASS
        needed + did not         FAIL  not_called      (it searched again, asked, or replied in text instead)
-       not needed + did not     PASS
+       not needed + did not     DOES NOT APPLY        (a search, thanks, a relayed report...: not a question for the answer agent)
        not needed + called      FAIL  called_wrongly
-A session PASSES only if every judged call passes. One failing call fails the session. A session in which no call applies "does not apply".
+A session PASSES only if every judged call passes. One failing call fails the session. A session in which no call applies "does not apply":
+it never had a question for the answer agent, and never called it wrongly.
 
 The judge sees the conversation up to that call and nothing the coordinator did afterwards, so it cannot lean on the coordinator's choice. It
 answers one question ("should the coordinator call answer_agent now?") with a critique first. Its prompt lives in prompts/answer-call-judge.md
@@ -45,7 +46,7 @@ for _folder in ('scout_fields', 'coordinator_handoff', 'coordinator_scout_call')
     sys.path.insert(0, str(HERE.parent / _folder))
 import eval_core  # Langfuse access and the judge model, shared with the other evals
 import scout_call_eval as ev4  # eval 4 reads the same model calls: what each one reacted to, and whether the answer agent was offered
-from handoff_eval import render_memory  # the coordinator's saved conversation as plain lines
+from memory_lines import render_memory  # the coordinator's saved conversation as plain lines
 
 JUDGE_TRIES = 4  # the judge model is slow: a call can run past eval_core's time limit
 _prompt = None
@@ -94,11 +95,17 @@ def pull_calls(session_id=None):
         inp, out = eval_core._parse(o.get('input')), eval_core._parse(o.get('output'))
         if not isinstance(inp, list) or not isinstance(out, dict):
             continue
-        kind, latest = ev4.trigger_of(inp)
-        called, did = action_of(out)
-        calls.append({'call_id': o['id'], 'session_id': o.get('sessionId'), 'time': o['startTime'], 'trigger': kind, 'latest': latest,
-                      'has_answer_agent': ev4.has_answer_agent(inp), 'memory': render_memory(inp), 'did': did, 'called_answer': called})
+        calls.append({'call_id': o['id'], 'session_id': o.get('sessionId'), 'time': o['startTime'], **read_call(inp, out)})
     return calls
+
+
+def read_call(inp, out):
+    """What one coordinator model call was reacting to and what it did, from its input (the conversation and the tools it was offered)
+    and its output, both as Langfuse saves them. sample_check.py feeds it made-up calls of the same shape."""
+    kind, latest = ev4.trigger_of(inp)
+    called, did = action_of(out)
+    return {'trigger': kind, 'latest': latest, 'has_answer_agent': ev4.has_answer_agent(inp), 'memory': render_memory(inp), 'did': did,
+            'called_answer': called}
 
 
 # ---- should it have called? ---------------------------------------------------------------------------------------------------------------
@@ -153,14 +160,15 @@ def expected_call(call, ask=None):
 
 
 def verdict_of(expected, called):
-    """(verdict, failure_type) from what was expected and what happened."""
+    """(verdict, failure_type) from what was expected and what happened.
+    A step that was not a question for the answer agent (a search, thanks, a relayed report...) does not apply, unless it was called anyway."""
     if expected == 'na':
         return 'na', None
     if expected is None:
         return 'unknown', None
     if expected == 'yes':
         return ('pass', 'none') if called else ('fail', 'not_called')
-    return ('fail', 'called_wrongly') if called else ('pass', 'none')
+    return ('fail', 'called_wrongly') if called else ('na', None)
 
 
 def judge(call, ask=None):

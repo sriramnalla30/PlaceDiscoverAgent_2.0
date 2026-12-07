@@ -9,6 +9,7 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -31,6 +32,12 @@ LAT, LNG = 12.93524, 77.62453
 ARGS = {'query': 'gyms in Koramangala Bangalore', 'lat': LAT, 'lng': LNG, 'radius_m': None, 'lang': 'en'}
 NULLS = {'status': 'ready', 'business_type': 'gyms', 'area': 'Koramangala', 'city': 'Bangalore', 'missing': None,
          'use_device_location': None, 'args': {**ARGS, 'lang': None}}
+
+
+def scout_tool(request_text, said=None):
+    """The scout_agent tool called the way a tool node calls it: with the chat so far (the person's message is `said`, by default the request itself)."""
+    chat = SimpleNamespace(state={'messages': [HumanMessage(content=request_text if said is None else said)]})
+    return tools.scout_agent.func(request_text, chat)
 
 
 def geocoded(area='Koramangala', city='Bangalore', call_id='g1', lat=LAT, lng=LNG, error=None):
@@ -134,8 +141,8 @@ class Rescue(unittest.TestCase):
         out = scout_agent.rescue([*geocoded(), *searched(ran()), *geocoded('Indiranagar', call_id='g2'), *searched(newest, 'p2'), *searched(broken(), 'p3')])
         self.assertEqual(set(out), set(Report(status='ready').model_dump()) | {'search'})
         self.assertEqual({k: v for k, v in out.items() if k not in ('args', 'search')},
-                         {'status': 'ready', 'business_type': None, 'area': 'Indiranagar', 'city': 'Bangalore', 'missing': [],
-                          'question': None, 'problem': None, 'use_device_location': False})
+                         {'status': 'ready', 'business_type': 'yoga', 'area': 'Indiranagar', 'city': 'Bangalore', 'missing': [],
+                          'question': None, 'problem': None, 'use_device_location': False, 'ask_about': None})
         self.assertEqual(out['args'], newest['args'])
         self.assertEqual(out['search'], {'id': SECOND, 'count': 3, 'cached': False, 'elapsed_ms': 5,
                                          'highlights': newest['highlights'], 'top': newest['top']})
@@ -210,7 +217,7 @@ class ScoutToolKeepsTheResult(unittest.TestCase):
         with mock.patch.object(scout_agent, 'get_scout_agent', return_value=scout), \
                 mock.patch('app.tools.get_stream_writer', return_value=self.written.append), \
                 mock.patch.object(scout_agent.searches, 'perform') as perform:
-            result = tools.scout_agent.invoke({'request': 'gyms in Koramangala Bangalore'})
+            result = scout_tool('gyms in Koramangala Bangalore')
         perform.assert_not_called()  # nothing here needs a new search
         self.assertEqual(self.written[-1], {'agent': 'scout', 'kind': 'result', 'data': result})
         return result
@@ -334,7 +341,7 @@ class RealScoutGraph(unittest.TestCase):
                 mock.patch.object(tools.maps_pin, 'lookup', return_value=(pin, pin)), \
                 mock.patch.object(tools.searches, 'perform', return_value=ran()) as perform, \
                 mock.patch('app.tools.get_stream_writer', return_value=lambda event: None), mock.patch('time.sleep'):
-            result = tools.scout_agent.invoke({'request': 'gyms in Koramangala Bangalore'})
+            result = scout_tool('gyms in Koramangala Bangalore')
         perform.assert_called_once()
         self.assertEqual(model.script, [])  # every scripted turn was used
         return result

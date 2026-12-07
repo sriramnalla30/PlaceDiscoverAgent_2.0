@@ -35,7 +35,7 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / 'scout_fields'))
 sys.path.insert(0, str(HERE.parent / 'coordinator_handoff'))
 import eval_core  # Langfuse access, shared with the other evals
-from handoff_eval import render_memory  # the coordinator's saved conversation as plain lines
+from memory_lines import render_memory  # the coordinator's saved conversation as plain lines
 
 COORDINATOR_CALL = 'Coordinator: model call'  # the name the app gives every model call of the coordinator (app/coordinator.py)
 

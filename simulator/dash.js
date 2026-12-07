@@ -44,7 +44,105 @@ function card(c) {
   return box;
 }
 
+// ---- Coordinator routing: these cases run in the background (/api/batch), several at once, so their cards update in place ----
+const VERDICT = { pass: ['Pass', 'pass'], fail: ['Fail', 'fail'], review: ['Review', 'error'], unknown: ['Not fully checked', 'error'], na: ['N/A', ''], no_calls: ['No scout call', ''] };
+const AGAIN_MS = 2000;
+const drawn = new Map(), openReplies = new Set();  // case id -> what its card was drawn from and the card; replies the reader opened
+let batch = { running: false, cases: {} }, routing = [], timer = null, starting = false;
+
+const agents = route => route && route.length ? route.join(' → ') : 'no agent';
+function evalChip(e) {
+  const [text, tone] = e.state === 'queued' ? ['Waiting', 'busy'] : e.state === 'running' ? ['Running', 'busy'] : e.state === 'done' ? (e.label ? [e.label, ''] : VERDICT[e.verdict] || [e.verdict, '']) : [e.error ? 'Could not run' : 'Not run', e.error ? 'error' : ''];
+  const chip = el('li', undefined, 'chipline'); chip.append(el('span', `${e.num}. ${e.title}`), el('span', text, 'badge ' + tone));
+  if (e.error) chip.title = e.error;
+  return chip;
+}
+function evalNote(c, live) {
+  const own = live && c.last && live.chat_id === c.last.chat_id ? live.evals : null;
+  if (own && own.startsWith('not run')) return 'Evals ' + own;
+  if (own === 'waiting for the traces') return 'Evals start when the chat reaches Langfuse…';
+  if (c.evals && c.evals.every(e => e.state === 'not_run' && !e.error)) return c.last.outcome === 'error' ? 'Evals not run: the chat errored' : 'Evals not run for this chat';
+  return '';
+}
+
+function routingCard(c, live) {
+  const box = el('article', undefined, 'card'), top = el('div', undefined, 'top'), busy = live && live.state !== 'done', last = busy ? null : c.last;
+  const state = busy ? (live.state === 'running' ? ['Running…', 'busy'] : ['Waiting', 'busy']) : !last ? ['Not run yet', ''] : last.passed ? ['Passed', 'pass'] : last.outcome === 'error' ? ['Errored', 'error'] : ['Failed', 'fail'];
+  top.append(el('span', c.id.toUpperCase(), 'tag'), el('span', state[0], 'badge ' + state[1]));
+  const say = el('div', undefined, 'say'); say.append(el('small', 'The fake user types'), el('div', c.first, 'bubble'));
+  c.replies.forEach(r => say.append(el('small', 'if asked, answers'), el('div', r, 'bubble reply')));
+  const exp = el('div', undefined, 'expect'); exp.append(el('small', 'Expected'), el('p', agents(c.expect.route)));
+  box.append(top, el('h3', c.title), say, exp);
+  if (last) {
+    const l = el('div', undefined, 'last'); l.append(el('span', `Last run ${ago(last.at)}${last.seconds != null ? ' · ' + last.seconds + ' s' : ''}`));
+    if (last.route) l.append(el('div', 'Agents called: ' + agents(last.route), 'called'));
+    const bad = (last.checks || []).filter(k => !k.ok);
+    if (bad.length) { const ul = el('ul'); bad.forEach(k => ul.append(el('li', k.label + (k.detail ? ': ' + k.detail : '')))); l.append(ul); }
+    if (last.reply) {
+      const more = el('details'); more.open = openReplies.has(c.id); more.append(el('summary', 'What the person got'), el('p', last.reply));
+      more.addEventListener('toggle', () => openReplies[more.open ? 'add' : 'delete'](c.id)); l.append(more);
+    }
+    box.append(l);
+    const note = evalNote(c, live);
+    if (note) box.append(el('p', note, 'evalnote'));
+    else if (c.evals) { const ul = el('ul', undefined, 'evals'); c.evals.forEach(e => ul.append(evalChip(e))); box.append(ul); }
+  }
+  const act = el('div', undefined, 'actions'), run = el('button', busy ? 'Running…' : 'Run', 'run'); run.type = 'button'; run.disabled = batch.running || starting;
+  run.setAttribute('aria-label', 'Run test case ' + c.title); run.addEventListener('click', () => startBatch([c.id])); act.append(run);
+  if (last && last.chat_id) [['Open chat', '/chat/'], ['Timeline', '/timeline/']].forEach(([text, path]) => { const a = el('a', text, 'open'); a.href = path + last.chat_id; act.append(a); });
+  box.append(act);
+  return box;
+}
+
+function drawRouting() {
+  const holder = $('#routing .cards');
+  routing.forEach(c => {
+    const live = batch.cases[c.id];
+    const key = JSON.stringify([c, live && [live.state, live.chat_id, live.evals], batch.running, starting, c.last && ago(c.last.at)]);
+    const old = drawn.get(c.id);
+    if (old && old.key === key) return;  // unchanged cards stay as they are, so nothing flickers or loses focus
+    const node = routingCard(c, live);
+    if (old) old.node.replaceWith(node); else holder.append(node);
+    drawn.set(c.id, { key, node });
+  });
+  const button = $('#run-routing'), here = Object.values(batch.cases);
+  button.disabled = batch.running || starting || !routing.length;
+  button.textContent = starting ? 'Starting…' : batch.running ? `Running ${here.length}…` : `Run all ${routing.length}`;
+  if (starting) return note('Starting the run…');  // the server first checks the app and signs in, which takes a moment
+  if (!here.length) return;
+  const done = here.filter(x => x.state === 'done'), n = o => done.filter(x => x.outcome === o).length;
+  note(`${batch.running ? 'Running' : 'Last run'}: ${done.length} of ${here.length} finished · ${n('passed')} passed · ${n('failed')} failed · ${n('error')} errored` + (n('error') > 1 && batch.parallel > 1 ? ' — try fewer at once' : ''));
+}
+function note(text, bad) { const p = $('#batchnote'); p.hidden = !text; p.textContent = text || ''; p.classList.toggle('bad', !!bad); }
+
+async function refreshRouting() {
+  clearTimeout(timer);
+  let again = false;
+  try {
+    const [cases, state] = await Promise.all(['/api/cases', '/api/batch'].map(async url => { const r = await fetch(url); if (!r.ok) throw Error(url); return r.json(); }));
+    routing = cases.filter(c => c.group === 'routing'); batch = state; drawRouting();
+    again = state.running || Object.values(state.cases).some(x => x.evals === 'waiting for the traces') || routing.some(c => (c.evals || []).some(e => e.state === 'queued' || e.state === 'running'));
+  } catch (e) { note('Could not reach the simulator, or it is an older version: restart it (start.ps1) and reload this page.', true); again = batch.running; }
+  if (again) timer = setTimeout(refreshRouting, AGAIN_MS);
+}
+
+async function startBatch(ids) {
+  if (starting || batch.running) return;
+  starting = true; note(''); drawRouting();
+  let problem = '';
+  try {
+    const reply = await fetch('/api/batch', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ group: 'routing', ...(ids ? { ids } : {}), parallel: +$('#parallel').value, evals: $('#with-evals').checked }) });
+    if (!reply.ok) problem = (await reply.json().catch(() => ({}))).error || 'The simulator refused to start the run.';
+  } catch (e) { problem = 'Could not reach the simulator.'; }
+  starting = false;
+  await refreshRouting();
+  if (problem) note(problem, true);
+}
+$('#run-routing').addEventListener('click', () => startBatch());
+
 async function load() {
+  refreshRouting();
   try {
     const cases = await (await fetch('/api/cases')).json();
     ['happy', 'ambiguity', 'edge'].forEach(g => {

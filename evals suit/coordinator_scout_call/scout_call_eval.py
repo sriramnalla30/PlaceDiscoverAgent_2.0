@@ -52,7 +52,7 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / 'scout_fields'))
 sys.path.insert(0, str(HERE.parent / 'coordinator_handoff'))
 import eval_core  # Langfuse access and the judge model, shared with the other evals
-from handoff_eval import render_memory, typed_text  # the coordinator's saved conversation as plain lines; the words a person typed to the browser request
+from memory_lines import render_memory, typed_text  # the coordinator's saved conversation as plain lines; the words a person typed to the browser request
 
 COORDINATOR_CALL = 'Coordinator: model call'  # the name the app gives every model call of the coordinator (app/coordinator.py)
 # The judge has one prompt per set of rules the coordinator ran on. Which one a model call gets is read from the tools it was offered.

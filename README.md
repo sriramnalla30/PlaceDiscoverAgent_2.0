@@ -22,6 +22,26 @@ A place-finding assistant for people in India. A **coordinator** agent talks to 
 
 Summary numbers, the best, most reviewed and closest places, sorting and filters, and one card per place with call and directions buttons. The panel on the right shows each step the agents took.
 
+### The results panel
+
+Ask a question about the places and the list moves into a panel on the right, so you can chat and look through the places at the same time.
+
+![Two searches open as tabs in the right-hand panel, next to a side-by-side comparison in the chat](screenshots/panel-tabs.jpg)
+
+*Ask about two searches and both stay in the panel, as tabs.*
+
+![A place card opened in the panel, with the hours for each day and everything the search returned](screenshots/panel-details.jpg)
+
+*Each card opens to show the week's hours and everything the search returned.*
+
+#### The whole panel, top to bottom
+
+One search with 20 places, shown in full and cut into columns so it fits this page. Click a picture to see it at full size.
+
+![The panel from its header down to place 9: summary numbers, top picks, filters and place cards](screenshots/panel-whole-1.jpg)
+
+![Places 10 to 20 and the download buttons at the end of the panel](screenshots/panel-whole-2.jpg)
+
 ### On a phone
 
 <p align="center">
